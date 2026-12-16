@@ -9,6 +9,7 @@
     "build": "pnpm typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "simulate": "vitest run src/tests/simulation.test.ts --silent=false --reporter=verbose",
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",

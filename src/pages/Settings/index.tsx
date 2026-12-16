@@ -1,15 +1,176 @@
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { createDefaultConfig } from '@/config/defaults'
+import { validateConfig } from '@/config/validate'
+import { loadConfig, saveConfig } from '@/services/config'
+import type { GameConfig } from '@/types'
+
 export default function Settings() {
   const { t } = useTranslation()
+  const [config, setConfig] = useState(loadConfig)
+  const [errors, setErrors] = useState<string[]>([])
+  const [message, setMessage] = useState('')
+
+  function field(
+    label: string,
+    value: number,
+    update: (draft: GameConfig, value: number) => void,
+  ) {
+    return (
+      <label key={label}>
+        {label}
+        <input
+          type="number"
+          required
+          step="any"
+          value={Number.isNaN(value) ? '' : value}
+          onChange={(event) => {
+            const number = event.currentTarget.valueAsNumber
+            const draft = structuredClone(config)
+            update(draft, number)
+            setConfig(draft)
+            setMessage('')
+            setErrors([])
+          }}
+        />
+      </label>
+    )
+  }
+
+  function persist(draft: GameConfig, success: string) {
+    setMessage('')
+    const issues = validateConfig(draft)
+    setErrors(issues)
+    if (issues.length) return
+    try {
+      saveConfig(draft)
+      setConfig(draft)
+      setMessage(success)
+    } catch {
+      setMessage('ui.actionError')
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    persist(config, 'ui.saved')
+  }
+
   return (
-    <section>
-      <h1 className="mb-6 text-2xl">
-        {t('settings')} · {t('pending')}
-      </h1>
-      <Link className="underline" to="/">
-        {t('home')}
-      </Link>
+    <section className="stack">
+      <h1>{t('settings')}</h1>
+      <p>{t('ui.newOnly')}</p>
+      <form className="stack" onSubmit={submit}>
+        <div className="actions">
+          <button className="primary" type="submit">
+            {t('ui.save')}
+          </button>
+          <button
+            type="button"
+            onClick={() => persist(createDefaultConfig(), 'ui.restored')}
+          >
+            {t('ui.reset')}
+          </button>
+        </div>
+        {message && (
+          <p role={message === 'ui.actionError' ? 'alert' : 'status'}>
+            {t(message)}
+          </p>
+        )}
+        {errors.length > 0 && (
+          <div role="alert">
+            <p>{t('ui.invalidConfig')}</p>
+            <ul>
+              {errors.map((error, index) => (
+                <li key={index}>
+                  {error
+                    .split(' ')
+                    .map((part) =>
+                      t(`validation.${part}`, {
+                        defaultValue: t(`yaku.${part}`, {
+                          defaultValue: t(`state.${part}`, {
+                            defaultValue: part,
+                          }),
+                        }),
+                      }),
+                    )
+                    .join(' ')}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <fieldset className="fields">
+          <legend>{t('ui.poolWeights')}</legend>
+          {(Object.keys(config.pools) as (keyof GameConfig['pools'])[]).map(
+            (id) =>
+              field(t(`ui.${id}`), config.pools[id], (draft, value) => {
+                draft.pools[id] = value
+              }),
+          )}
+        </fieldset>
+        <fieldset className="stack">
+          <legend>{t('ui.yakuValues')}</legend>
+          {config.yaku.map((yaku, index) => (
+            <div key={yaku.id}>
+              <h2>{t(`yaku.${yaku.id}`)}</h2>
+              <div className="fields">
+                {field(t('ui.weight'), yaku.weight, (draft, value) => {
+                  draft.yaku[index]!.weight = value
+                })}
+                {field(t('ui.base'), yaku.points, (draft, value) => {
+                  draft.yaku[index]!.points = value
+                })}
+              </div>
+            </div>
+          ))}
+        </fieldset>
+        <fieldset className="fields">
+          <legend>{t('ui.events')}</legend>
+          {(Object.keys(config.events) as (keyof GameConfig['events'])[]).map(
+            (id) =>
+              field(t(`option.${id}`), config.events[id], (draft, value) => {
+                draft.events[id] = value
+              }),
+          )}
+        </fieldset>
+        <fieldset className="fields">
+          <legend>{t('ui.declarations')}</legend>
+          {(
+            Object.keys(
+              config.declarations,
+            ) as (keyof GameConfig['declarations'])[]
+          ).map((id) =>
+            field(
+              t(`option.${id}`),
+              config.declarations[id],
+              (draft, value) => {
+                draft.declarations[id] = value
+              },
+            ),
+          )}
+        </fieldset>
+        <fieldset className="fields">
+          <legend>{t('ui.statePoints')}</legend>
+          {config.states.map((state, index) =>
+            field(t(`state.${state.id}`), state.points, (draft, value) => {
+              draft.states[index]!.points = value
+            }),
+          )}
+        </fieldset>
+        <fieldset className="fields">
+          <legend>{t('ui.thresholds')}</legend>
+          {(
+            Object.keys(config.thresholds) as (keyof GameConfig['thresholds'])[]
+          ).map((id) =>
+            field(id, config.thresholds[id], (draft, value) => {
+              draft.thresholds[id] = value
+            }),
+          )}
+        </fieldset>
+      </form>
+      <Link to="/">{t('home')}</Link>
     </section>
   )
 }
