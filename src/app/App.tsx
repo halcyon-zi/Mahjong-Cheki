@@ -1,5 +1,6 @@
+import { useGame } from '@/stores/game'
 import { Component, useEffect, type ReactNode } from 'react'
-import { BrowserRouter, Link } from 'react-router'
+import { BrowserRouter, Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/locales'
 import { usePreferences } from '@/stores/preferences'
@@ -22,6 +23,31 @@ class PageBoundary extends Component<
   }
 }
 
+function Navigation() {
+  const { t } = useTranslation()
+  const { pathname, state } = useLocation()
+  const { current, history, paused } = useGame((s) => s)
+  const id =
+    pathname.split('/')[1] === 'ranking' ? pathname.split('/')[2] : undefined
+  const target = id || current?.id || history[0]?.id || paused[0]?.id
+  return (
+    <nav>
+      <Link className="go-home" state={state} to="/" aria-label={t('home')}>
+        <span aria-hidden="true">🏠</span>
+        <span>{t('ui.homeShort')}</span>
+      </Link>
+      <Link
+        className="cup"
+        to={target ? '/ranking/' + target : '/history'}
+        state={state}
+        aria-label={t('ui.ranking')}
+      >
+        <span aria-hidden="true">🏆</span>
+        <span>{t('ui.ranking')}</span>
+      </Link>
+    </nav>
+  )
+}
 export default function App() {
   const { t } = useTranslation()
   const language = usePreferences((s) => s.language)
@@ -32,32 +58,32 @@ export default function App() {
   }, [language])
   return (
     <BrowserRouter>
-      <div className="shell">
-        <header className="site-header">
-          <Link to="/">麻雀チェキ</Link>
-          <div className="actions" role="group" aria-label={t('ui.language')}>
-            <button
-              lang="zh-CN"
-              aria-pressed={language === 'zh-CN'}
-              onClick={() => setLanguage('zh-CN')}
-            >
-              中文
-            </button>
-            <button
-              lang="ja-JP"
-              aria-pressed={language === 'ja-JP'}
-              onClick={() => setLanguage('ja-JP')}
-            >
-              日本語
-            </button>
-          </div>
-        </header>
-        <main>
-          <PageBoundary message={t('ui.loadError')}>
-            <Router />
-          </PageBoundary>
-        </main>
-      </div>
+      <header className="site-header">
+        <PageBoundary message={t('ui.loadError')}>
+          <Navigation />
+        </PageBoundary>
+        <div className="actions" role="group" aria-label={t('ui.language')}>
+          <button
+            lang="zh-CN"
+            aria-pressed={language === 'zh-CN'}
+            onClick={() => setLanguage('zh-CN')}
+          >
+            中文
+          </button>
+          <button
+            lang="ja-JP"
+            aria-pressed={language === 'ja-JP'}
+            onClick={() => setLanguage('ja-JP')}
+          >
+            日本語
+          </button>
+        </div>
+      </header>
+      <main className="shell">
+        <PageBoundary message={t('ui.loadError')}>
+          <Router />
+        </PageBoundary>
+      </main>
     </BrowserRouter>
   )
 }

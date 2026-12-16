@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+import TileArt from './TileArt'
 import { useTranslation } from 'react-i18next'
 import type { DrawResult, MahjongTile } from '@/types'
 
@@ -18,73 +20,100 @@ export function tileFace(tile: MahjongTile) {
   }
 }
 
-export default function Hand({
-  result,
-  revealed,
-  reveal,
+function order(tile: MahjongTile) {
+  return 'mpsz'.indexOf(tile[1]!) * 10 + Number(tile[0])
+}
+export function RevealHand({
+  tiles,
+  shown,
+  onFlip,
 }: {
-  result: DrawResult
-  revealed?: ReadonlySet<number>
-  reveal?: (index: number) => void
+  tiles: MahjongTile[]
+  shown: ReadonlySet<number>
+  onFlip: (index: number) => void
 }) {
   const { t } = useTranslation()
-  const winning = result.hand.concealed.lastIndexOf(result.context.winningTile)
+  return (
+    <div className="hand">
+      <div
+        className="tiles balanced"
+        style={{ '--cols': Math.ceil(tiles.length / 2) } as CSSProperties}
+      >
+        {tiles.map((tile, index) => {
+          const open = shown.has(index)
+          return (
+            <button
+              type="button"
+              key={index}
+              className={open ? 'tile flip opened' : 'tile flip'}
+              disabled={open}
+              aria-label={
+                open ? tileFace(tile) : t('ui.flipTile', { number: index + 1 })
+              }
+              onClick={() => onFlip(index)}
+            >
+              <span className="tile back">✿</span>
+              {open && (
+                <span className="tile face">
+                  <TileArt tile={tile} />
+                </span>
+              )}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+export default function Hand({ result }: { result: DrawResult }) {
+  const { t } = useTranslation()
+  const sorted = [...result.hand.concealed].sort((a, b) => order(a) - order(b))
+  const winning = sorted.lastIndexOf(result.context.winningTile)
   function face(tile: MahjongTile, index: number, win = false) {
     const label = tileFace(tile)
-    if (reveal && !revealed?.has(index)) {
-      return (
-        <button
-          key={index}
-          className="tile back"
-          type="button"
-          aria-label={t('ui.flipTile', { number: index + 1 })}
-          onClick={() => reveal(index)}
-        >
-          ◆
-        </button>
-      )
-    }
     return (
       <span
         key={index}
-        className={`tile face${win ? ' winning' : ''}`}
-        aria-label={win ? `${label} · ${t('ui.winning')}` : undefined}
+        role="img"
+        className={win ? 'tile face winning' : 'tile face'}
+        aria-label={win ? label + ' · ' + t('ui.winning') : label}
       >
-        {label}
+        <TileArt tile={tile} />
         {win && <small>{t('ui.winning')}</small>}
       </span>
     )
   }
-
-  let offset = result.hand.concealed.length
   return (
     <div className="hand" aria-label={t('ui.hand')}>
-      <div className="tiles">
-        {result.hand.concealed.map((tile, index) =>
-          face(tile, index, index === winning),
-        )}
-        {reveal &&
-          result.hand.fixed.map((meld) =>
-            meld.tiles.map((tile) => face(tile, offset++)),
-          )}
+      <div
+        className="tiles balanced"
+        style={
+          {
+            '--cols':
+              sorted.length <= 7 ? sorted.length : Math.ceil(sorted.length / 2),
+          } as CSSProperties
+        }
+      >
+        {sorted.map((tile, index) => face(tile, index, index === winning))}
       </div>
-      {!reveal &&
-        result.hand.fixed.map((meld, group) => (
-          <div className="meld" key={group}>
-            <small>
-              {t(
-                meld.kind === 'quad'
-                  ? meld.open
-                    ? 'ui.openQuad'
-                    : 'ui.closedQuad'
-                  : 'ui.openMeld',
-              )}
-            </small>
-            <div className="tiles">
-              {meld.tiles.map((tile, index) => face(tile, index))}
-            </div>
+      {result.hand.fixed.map((meld, group) => (
+        <div className="meld" key={group}>
+          <small>
+            {t(
+              meld.kind === 'quad'
+                ? meld.open
+                  ? 'ui.openQuad'
+                  : 'ui.closedQuad'
+                : 'ui.openMeld',
+            )}
+          </small>
+          <div className="tiles">
+            {[...meld.tiles]
+              .sort((a, b) => order(a) - order(b))
+              .map((tile, index) => face(tile, index))}
           </div>
-        ))}
+        </div>
+      ))}
     </div>
   )
 }

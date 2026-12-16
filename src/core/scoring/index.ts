@@ -26,10 +26,12 @@ export function scoreDraw(
   if (!rarity || !Number.isFinite(score)) throw Error('Invalid score')
   return { score, rarity }
 }
-export function ranking(s: Session): RankingEntry[] {
+export function ranking(s: Session, confirmedOnly = false): RankingEntry[] {
   const entries = s.players
     .map(({ id, nickname }): RankingEntry => {
-      const history = s.results.filter((d) => d.playerId === id)
+      const history = s.results.filter(
+        (d) => d.playerId === id && (!confirmedOnly || d.id !== s.pendingId),
+      )
       const entry: RankingEntry = {
         playerId: id,
         nickname,

@@ -1,23 +1,76 @@
-import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import Avatar from '@/components/Avatar'
+import { useRef, useState, type FormEvent } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { addPlayer, createSession, playerStats } from '@/core/session'
+import {
+  addPlayer,
+  createSession,
+  playerStats,
+  nextDrawId,
+} from '@/core/session'
 import { loadConfig } from '@/services/config'
 import { useGame } from '@/stores/game'
 import { usePreferences } from '@/stores/preferences'
 
+export function PausedSessions() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { paused, resume } = useGame((s) => s)
+  const [error, setError] = useState(false)
+  if (!paused.length) return null
+  return (
+    <details>
+      <summary>{t('ui.paused')}</summary>
+      <div className="stack">
+        {paused.map((session) => (
+          <button
+            key={session.id}
+            className="player room"
+            onClick={() => {
+              try {
+                resume(session.id)
+                navigate('/players')
+              } catch {
+                setError(true)
+              }
+            }}
+          >
+            <strong>
+              {session.name || t('ui.unnamed') + ' · ' + session.id.slice(0, 5)}
+            </strong>
+            <span>
+              {session.pendingId
+                ? t('ui.reveal')
+                : session.status === 'completed'
+                  ? t('ui.allDone')
+                  : t('ui.resume')}{' '}
+              →
+            </span>
+            <small>
+              {t('ui.people', { count: session.players.length })} ·{' '}
+              {t('ui.drawCount', { count: session.results.length })}{' '}
+              {session.players
+                .slice(0, 4)
+                .map((p) => p.nickname)
+                .join(' · ')}
+            </small>
+          </button>
+        ))}
+        {error && <p role="alert">{t('ui.actionError')}</p>}
+      </div>
+    </details>
+  )
+}
 export function NewSession() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const start = useGame((s) => s.start)
-  const current = useGame((s) => s.current)
+  const start = useGame((s) => s.createLobby)
   const language = usePreferences((s) => s.language)
   const [config] = useState(loadConfig)
-  const [names, setNames] = useState([{ id: 0, value: '' }])
+  const rounds = useRef<HTMLInputElement>(null)
+  const [names, setNames] = useState<{ id: number; value: string }[]>([])
   const [nextId, setNextId] = useState(1)
   const [error, setError] = useState(false)
-  if (current && (current.status === 'active' || current.pendingId))
-    return <Navigate to="/players" replace />
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -37,30 +90,46 @@ export function NewSession() {
   }
 
   return (
-    <section>
+    <section className="party">
       <h1>{t('ui.new')}</h1>
       <form className="stack" onSubmit={submit}>
-        <label>
-          {t('ui.sessionName')}
-          <input name="name" />
-        </label>
-        <label>
-          {t('ui.rounds')}
+        <label className="party-title">
+          <img src="/lucky.svg" alt="" />
           <input
+            name="name"
+            aria-label={t('ui.sessionName')}
+            placeholder={t('ui.sessionName')}
+          />
+        </label>
+        <div className="counter">
+          <label htmlFor="rounds">{t('ui.rounds')}</label>
+          <button type="button" onClick={() => rounds.current?.stepDown()}>
+            −
+          </button>
+          <input
+            ref={rounds}
+            id="rounds"
             name="rounds"
             type="number"
             required
             min="1"
             defaultValue={config.settings.rounds}
           />
-        </label>
+          <button type="button" onClick={() => rounds.current?.stepUp()}>
+            ＋
+          </button>
+        </div>
         <fieldset className="stack">
           <legend>{t('ui.players')}</legend>
           {names.map((player, index) => (
             <div className="actions roster" key={player.id}>
               <label>
-                {t('ui.nickname', { count: index + 1 })}
+                <span aria-hidden="true">
+                  <Avatar index={index} />
+                </span>
                 <input
+                  aria-label={t('ui.nickname', { count: index + 1 })}
+                  placeholder={t('ui.nickname', { count: index + 1 })}
                   required
                   value={player.value}
                   onChange={(event) => {
@@ -73,7 +142,7 @@ export function NewSession() {
                   }}
                 />
               </label>
-              {names.length > 1 && (
+              {names.length > 0 && (
                 <button
                   type="button"
                   aria-label={t('ui.removeNumber', { number: index + 1 })}
@@ -83,7 +152,7 @@ export function NewSession() {
                     )
                   }
                 >
-                  {t('ui.remove')}
+                  ×
                 </button>
               )}
             </div>
@@ -95,12 +164,12 @@ export function NewSession() {
               setNextId(nextId + 1)
             }}
           >
-            {t('ui.add')}
+            ＋ {t('ui.add')}
           </button>
         </fieldset>
         {error && <p role="alert">{t('ui.startError')}</p>}
         <button className="primary" type="submit">
-          {t('ui.start')}
+          {t('ui.new')}
         </button>
       </form>
     </section>
@@ -110,35 +179,55 @@ export function NewSession() {
 export function Players() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { current, select, endEarly } = useGame((s) => s)
+  const { current, draw, finish } = useGame((s) => s)
   const [error, setError] = useState(false)
   if (!current) return <Navigate to="/" replace />
   if (current.pendingId) return <Navigate to="/draw" replace />
   const session = current
   const rankingPage = `/ranking/${session.id}`
-  if (session.status !== 'active') return <Navigate to={rankingPage} replace />
+  if (session.status === 'endedEarly')
+    return <Navigate to={rankingPage} replace />
 
   return (
     <section className="stack">
-      <h1>{t('ui.select')}</h1>
+      <h1>
+        {t(
+          !session.players.length
+            ? 'ui.add'
+            : session.status === 'completed'
+              ? 'ui.allDone'
+              : 'ui.queue',
+        )}
+      </h1>
       <p>{session.name || t('ui.unnamed')}</p>
-      {session.players.map((player) => {
+      {session.players.map((player, index) => {
         const { completed, remaining, total } = playerStats(session, player.id)
+        const turn = remaining > 0 && session.currentPlayerId === player.id
         return (
           <button
             key={player.id}
-            disabled={!remaining}
-            className="player"
+            disabled={remaining > 0 && !turn}
+            aria-label={
+              !remaining ? player.nickname + ' · ' + t('ui.summary') : undefined
+            }
+            className={turn ? 'player current' : 'player'}
             onClick={() => {
               try {
-                select(player.id)
+                if (!remaining) {
+                  navigate('/player/' + player.id)
+                  return
+                }
+                draw(nextDrawId(session))
                 navigate('/draw')
               } catch {
                 setError(true)
               }
             }}
           >
-            <strong>{player.nickname}</strong>
+            <strong>
+              <Avatar index={index} /> {player.nickname} ·{' '}
+              {t(turn ? 'ui.play' : remaining ? 'ui.waiting' : 'ui.summary')}
+            </strong>
             <span>
               {t('ui.progress', {
                 done: completed,
@@ -146,28 +235,72 @@ export function Players() {
               })}{' '}
               · {t('ui.points', { score: total })}
             </span>
+            <progress
+              aria-hidden="true"
+              value={completed}
+              max={session.config.settings.rounds}
+            />
           </button>
         )
       })}
+      <JoinPlayer count={session.players.length} />
       {error && <p role="alert">{t('ui.actionError')}</p>}
       <div className="actions">
-        <Link className="button" to={rankingPage}>
-          {t('ui.ranking')}
-        </Link>
         <button
           onClick={() => {
-            if (!window.confirm(t('ui.confirmEnd'))) return
+            if (
+              session.status === 'active' &&
+              !window.confirm(t('ui.confirmEnd'))
+            )
+              return
             try {
-              endEarly()
+              finish()
               navigate(rankingPage, { replace: true })
             } catch {
               setError(true)
             }
           }}
         >
-          {t('ui.end')}
+          {t(session.status === 'active' ? 'ui.end' : 'ui.finish')}
         </button>
       </div>
     </section>
+  )
+}
+
+export function JoinPlayer({ count }: { count: number }) {
+  const { t } = useTranslation()
+  const [query] = useSearchParams()
+  const join = useGame((s) => s.join)
+  const navigate = useNavigate()
+  const [error, setError] = useState(false)
+  const nickname = t('ui.nickname', { count: count + 1 })
+  return (
+    <form
+      key={count}
+      className="join"
+      onSubmit={(event) => {
+        event.preventDefault()
+        try {
+          join(String(new FormData(event.currentTarget).get('nickname')))
+          setError(false)
+          navigate('/players', { replace: true })
+        } catch {
+          setError(true)
+        }
+      }}
+    >
+      <Avatar index={count} />
+      <input
+        autoFocus={query.has('add')}
+        name="nickname"
+        required
+        pattern=".*\S.*"
+        aria-label={nickname}
+        placeholder={nickname}
+      />
+      <button>＋ {t('ui.add')}</button>
+      {error && <p role="alert">{t('ui.actionError')}</p>}
+    </form>
   )
 }

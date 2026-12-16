@@ -3,7 +3,7 @@ import { advancePool } from '@/core/random'
 import { validateHand } from '@/core/mahjong'
 import { legalOptions } from '@/core/mahjong/options'
 import { scoreDraw } from '@/core/scoring'
-import { freeze, startSession, playerStats } from './index'
+import { freeze, openLobby, playerStats } from './index'
 
 // Rebuild pool and eligibility from committed draws. Never call a random source.
 export function restoreSession(value: unknown): Session {
@@ -16,7 +16,7 @@ export function restoreSession(value: unknown): Session {
     !Array.isArray(players)
   )
     throw Error('Invalid save')
-  const initial = startSession({ name, config, players }, s.id)
+  const initial = openLobby({ name, config, players }, s.id)
   const replay: Session = { ...initial, results: [] }
   for (const d of s.results) {
     const p = playerStats(replay, d.playerId)
@@ -56,12 +56,16 @@ export function restoreSession(value: unknown): Session {
     replay.results.push(d)
   }
   const last = s.results.at(-1)
-  const complete = s.results.length === players.length * config.settings.rounds
+  const complete =
+    players.length > 0 &&
+    s.results.length === players.length * config.settings.rounds
   if (
     !['active', 'completed', 'endedEarly'].includes(s.status) ||
     complete !== (s.status === 'completed') ||
     typeof s.currentPlayerId !== 'string' ||
-    !players.some((p) => p.id === s.currentPlayerId) ||
+    (players.length
+      ? !players.some((p) => p.id === s.currentPlayerId)
+      : s.currentPlayerId !== '') ||
     JSON.stringify(replay.pool) !== JSON.stringify(s.pool)
   )
     throw Error('Invalid session state')

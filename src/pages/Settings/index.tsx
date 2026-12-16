@@ -1,5 +1,6 @@
+import { useGame } from '@/stores/game'
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { PausedSessions } from '../Session'
 import { useTranslation } from 'react-i18next'
 import { createDefaultConfig } from '@/config/defaults'
 import { validateConfig } from '@/config/validate'
@@ -8,6 +9,8 @@ import type { GameConfig } from '@/types'
 
 export default function Settings() {
   const { t } = useTranslation()
+  const { current, paused, history, clearSessions } = useGame((s) => s)
+  const [notice, setNotice] = useState('')
   const [config, setConfig] = useState(loadConfig)
   const [errors, setErrors] = useState<string[]>([])
   const [message, setMessage] = useState('')
@@ -61,6 +64,31 @@ export default function Settings() {
     <section className="stack">
       <h1>{t('settings')}</h1>
       <p>{t('ui.newOnly')}</p>
+      <PausedSessions />
+      <details className="erase">
+        <summary>
+          {t('ui.storage')} ·{' '}
+          {t('ui.sessionCount', {
+            count: paused.length + history.length + Number(!!current),
+          })}
+        </summary>
+        <p>{t('ui.eraseHint')}</p>
+        <button
+          disabled={!current && !paused.length && !history.length}
+          onClick={() => {
+            if (!window.confirm(t('ui.eraseConfirm'))) return
+            try {
+              clearSessions()
+              setNotice('ui.erased')
+            } catch {
+              setNotice('ui.actionError')
+            }
+          }}
+        >
+          {t('ui.erase')}
+        </button>
+        {notice && <p role="status">{t(notice)}</p>}
+      </details>
       <form className="stack" onSubmit={submit}>
         <div className="actions">
           <button className="primary" type="submit">
@@ -170,7 +198,6 @@ export default function Settings() {
           )}
         </fieldset>
       </form>
-      <Link to="/">{t('home')}</Link>
     </section>
   )
 }

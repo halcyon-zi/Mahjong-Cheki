@@ -40,11 +40,14 @@ export function startSession(
   d: Draft,
   id: string = crypto.randomUUID(),
 ): Session {
+  if (!d.players.length) throw Error('Invalid roster')
+  return openLobby(d, id)
+}
+export function openLobby(d: Draft, id: string = crypto.randomUUID()): Session {
   const { name, players, config } = structuredClone(d)
   if (
     'status' in d ||
     !id.trim() ||
-    !players.length ||
     new Set(players.map((p) => p.id)).size !== players.length ||
     players.some((p) => !p.nickname.trim() || !p.id.trim())
   )
@@ -58,7 +61,7 @@ export function startSession(
     config,
     status: 'active',
     results: [],
-    currentPlayerId: players[0]!.id,
+    currentPlayerId: players[0]?.id ?? '',
     pendingId: null,
     pool: createPool(config),
   })
@@ -77,11 +80,6 @@ export function playerStats(s: Session, playerId = s.currentPlayerId) {
 function ready(s: Session) {
   if (s.status !== 'active' || s.pendingId !== null)
     throw Error('Session ended or reveal pending')
-}
-export function selectPlayer(s: Session, id: string) {
-  ready(s)
-  if (!playerStats(s, id).remaining) throw Error('Player finished')
-  return freeze({ ...s, currentPlayerId: id })
 }
 export function nextDrawId(s: Session) {
   return JSON.stringify([s.id, s.currentPlayerId, s.results.length + 1])
@@ -130,4 +128,25 @@ export function acknowledge(s: Session, id: string) {
 export function endEarly(s: Session): Session {
   ready(s)
   return freeze<Session>({ ...s, status: 'endedEarly' })
+}
+
+export function joinSession(
+  s: Session,
+  nickname: string,
+  id: string = crypto.randomUUID(),
+): Session {
+  if (s.pendingId !== null || s.status === 'endedEarly')
+    throw Error('Cannot join')
+  const { players } = addPlayer(
+    { name: s.name, players: s.players, config: s.config },
+    nickname,
+    id,
+  )
+  return freeze<Session>({
+    ...s,
+    players,
+    currentPlayerId:
+      s.status === 'active' && s.players.length ? s.currentPlayerId : id,
+    status: 'active',
+  })
 }

@@ -1,11 +1,11 @@
 import { it, expect } from 'vitest'
 import { createDefaultConfig } from '@/config/defaults'
 import {
+  joinSession,
   createSession,
   addPlayer,
   startSession,
   playerStats,
-  selectPlayer,
   draw,
   acknowledge,
   endEarly,
@@ -60,20 +60,19 @@ it('locks the roster, rounds and independent configuration snapshots', () => {
   expect(next.results[0]!.score).toBe(100)
   expect(playerStats(next).remaining).toBe(2)
   expect(playerStats(b).completed).toBe(0)
-  expect(selectPlayer(a, a.currentPlayerId).config).toBe(a.config)
+  expect(next.config).toBe(a.config)
 })
-it('runs 14 interleaved players across two refills with exact totals and history', () => {
+it('runs 14 consecutive players across two refills with exact totals and history', () => {
   const storage = memory(),
     rng = seededRandom(3)
   const store = createGameStore(storage, rng)
   store.getState().start(setup(14, 4))
   const current = () => store.getState().current!
-  expect(() => store.getState().select('missing')).toThrow()
-  for (let round = 1; round <= 4; round++) {
-    for (let j = 0; j < 14; j++) {
-      const id = 'p' + ((j + round) % 14)
-      store.getState().select(id)
+  for (let j = 0; j < 14; j++) {
+    for (let round = 1; round <= 4; round++) {
+      const id = 'p' + j
       const before = current()
+      expect(before.currentPlayerId).toBe(id)
       const token = nextDrawId(before)
       store.getState().draw(token)
       const after = current()
@@ -84,11 +83,9 @@ it('runs 14 interleaved players across two refills with exact totals and history
         if (p.id !== id)
           expect(playerStats(after, p.id)).toEqual(playerStats(before, p.id))
       expect(() => store.getState().draw(token)).toThrow()
-      expect(() => store.getState().select(id)).toThrow()
       expect(() => store.getState().acknowledge('stale')).toThrow()
       store.getState().acknowledge(token)
       expect(() => store.getState().draw(token)).toThrow()
-      if (round === 4) expect(() => store.getState().select(id)).toThrow()
     }
   }
   const s = current()
@@ -212,9 +209,9 @@ it('ends early without granting extra wins', () => {
   expect(() => endEarly(s)).toThrow()
 })
 it('ranks ties 1,1,3 and counts only target plus attached states', () => {
-  let s = startSession(setup(3))
+  let s = startSession(setup(3, 1))
   for (const p of s.players.slice(0, 2)) {
-    s = selectPlayer(s, p.id)
+    expect(s.currentPlayerId).toBe(p.id)
     const id = nextDrawId(s)
     s = acknowledge(
       draw(s, id, () => 0),
@@ -242,4 +239,144 @@ it('ranks ties 1,1,3 and counts only target plus attached states', () => {
     rarity: 'B',
   })
   expect(() => scoreDraw(c, 'yakuhai', ['riichi', 'riichi'])).toThrow()
+})
+
+it('appends a player without resetting the session and persists another turn after completion', () => {
+  const storage = memory()
+  const game = createGameStore(storage, seededRandom(22))
+  game.getState().start(setup(1, 1))
+  const current = () => game.getState().current!
+  const join = game.getState().join
+  expect(() => join(' ')).toThrow()
+  expect(() => joinSession(current(), 'B', 'p0')).toThrow()
+  expect(() => joinSession(endEarly(current()), 'B')).toThrow()
+  expect(joinSession(current(), 'B').players).toHaveLength(2)
+  game.getState().draw(nextDrawId(current()))
+  expect(() => join('B')).toThrow()
+  game.getState().acknowledge(current().pendingId!)
+  const before = current()
+  expect(before.status).toBe('completed')
+  storage.blocked = true
+  expect(() => join('B')).toThrow()
+  expect(current()).toBe(before)
+  storage.blocked = false
+  join(' B ')
+  expect(current().pool).toBe(before.pool)
+  expect(current().results).toBe(before.results)
+  expect(current().config).toBe(before.config)
+  expect(playerStats(current())).toMatchObject({
+    remaining: 1,
+    total: 0,
+    hasYakuman: false,
+  })
+  expect(current().status).toBe('active')
+  expect(createGameStore(storage).getState().current).toEqual(current())
+  game.getState().draw(nextDrawId(current()))
+  expect(current().status).toBe('completed')
+  expect(createGameStore(storage).getState().current).toEqual(current())
+})
+
+it('commits direct draws exactly once and keeps the previous reveal on save failure', () => {
+  const storage = memory()
+  const game = createGameStore(storage, seededRandom(31))
+  const actions = game.getState()
+  actions.start(setup(2, 2))
+  actions.draw(nextDrawId(game.getState().current!))
+  const first = game.getState().current!
+  expect(first.currentPlayerId).toBe('p0')
+  expect(first.results).toHaveLength(1)
+  expect(() => actions.draw(nextDrawId(first))).toThrow()
+  storage.blocked = true
+  expect(() => actions.nextRound(first.pendingId!)).toThrow()
+  expect(game.getState().current).toBe(first)
+  storage.blocked = false
+  actions.nextRound(first.pendingId!)
+  const second = game.getState().current!
+  expect(second.results).toHaveLength(2)
+  expect(() => actions.nextRound(first.pendingId!)).toThrow()
+  expect(() => actions.nextRound(second.pendingId!)).toThrow()
+  expect(createGameStore(storage).getState().current).toEqual(second)
+})
+
+it('switches lobbies and restores pending draws until explicit finish or confirmed erase', () => {
+  const storage = memory()
+  const game = createGameStore(storage, seededRandom(6))
+  const state = game.getState
+  state().createLobby(createSession('empty'))
+  const empty = state().current!
+  expect(createGameStore(storage).getState().current).toEqual(empty)
+  expect(() => state().draw(nextDrawId(empty))).toThrow()
+  state().createLobby(setup(1, 1))
+  state().draw(nextDrawId(state().current!))
+  const pending = state().current!
+  expect(() => state().finish()).toThrow()
+  state().resume(empty.id)
+  state().join('A')
+  expect(state().current!.players).toHaveLength(1)
+  const restored = createGameStore(storage).getState
+  expect(restored().paused).toEqual([pending])
+  restored().resume(pending.id)
+  expect(restored().current).toEqual(pending)
+  restored().finish(pending.pendingId!)
+  expect(restored().history[0]!.status).toBe('completed')
+  expect(() => restored().resume(pending.id)).toThrow()
+  restored().resume(empty.id)
+  restored().finish()
+  expect(restored().history[0]!.status).toBe('endedEarly')
+  restored().createLobby(createSession())
+  restored().createLobby(setup())
+  const before = restored()
+  storage.blocked = true
+  expect(() => restored().clearSessions()).toThrow()
+  expect(restored()).toBe(before)
+  storage.blocked = false
+  expect(() => state().clearSessions()).toThrow()
+  restored().clearSessions()
+  expect(createGameStore(storage).getState()).toMatchObject({
+    current: null,
+    paused: [],
+    history: [],
+  })
+})
+it('accepts original saves and rejects duplicate paused session IDs', () => {
+  const storage = memory()
+  const session = startSession(setup())
+  storage.raw = JSON.stringify({ version: 1, current: session, history: [] })
+  expect(createGameStore(storage).getState().paused).toEqual([])
+  storage.raw = JSON.stringify({
+    version: 1,
+    current: session,
+    paused: [session],
+    history: [],
+  })
+  expect(() => createGameStore(storage)).toThrow()
+})
+
+it('keeps unrevealed points and yaku off the public leaderboard', () => {
+  const s = startSession(setup(1, 1))
+  const pending = draw(s, nextDrawId(s), seededRandom(33))
+  expect(ranking(pending, true)[0]).toMatchObject({
+    total: 0,
+    drawCount: 0,
+    history: [],
+  })
+  expect(ranking(acknowledge(pending, pending.pendingId!), true)).toEqual(
+    ranking(pending),
+  )
+})
+
+it('queues newcomers without interrupting the current player', () => {
+  const start = startSession(setup(2, 2))
+  const first = draw(start, nextDrawId(start), seededRandom(33))
+  const queued = joinSession(
+    acknowledge(first, first.pendingId!),
+    'third',
+    'p2',
+  )
+  expect(queued.currentPlayerId).toBe('p0')
+  expect(() => draw(queued, JSON.stringify([queued.id, 'p2', 2]))).toThrow(
+    'Stale',
+  )
+  const last = draw(queued, nextDrawId(queued), seededRandom(34))
+  expect(acknowledge(last, last.pendingId!).currentPlayerId).toBe('p1')
 })
