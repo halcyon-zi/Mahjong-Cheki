@@ -1,0 +1,11 @@
+import { Routes, Route } from 'react-router'
+import Home from '@/pages/Home'
+import Settings from '@/pages/Settings'
+export default function Router() {
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/settings" element={<Settings />} />
+    </Routes>
+  )
+}

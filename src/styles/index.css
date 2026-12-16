@@ -1,0 +1,12 @@
+@import 'tailwindcss' source('../');
+body {
+  background: #103b32;
+  color: #fffaf0;
+}
+button {
+  cursor: pointer;
+}
+button[aria-pressed='true'] {
+  background: #fffaf0;
+  color: #103b32;
+}
