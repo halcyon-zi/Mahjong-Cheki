@@ -12,12 +12,12 @@ export function createDefaultConfig(): GameConfig {
     { id: 'shousangen', category: 'advanced', points: 440, weight: 27 },
     { id: 'ryanpeikou', category: 'advanced', points: 480, weight: 20 },
     { id: 'chinitsu', category: 'advanced', points: 520, weight: 13 },
-    { id: 'kokushi', category: 'yakuman', points: 650, weight: 30 },
-    { id: 'daisangen', category: 'yakuman', points: 650, weight: 30 },
-    { id: 'tsuuiisou', category: 'yakuman', points: 700, weight: 13 },
-    { id: 'ryuuiisou', category: 'yakuman', points: 700, weight: 13 },
-    { id: 'chuuren', category: 'yakuman', points: 750, weight: 8 },
-    { id: 'daisuushii', category: 'yakuman', points: 800, weight: 6 },
+    { id: 'kokushi', category: 'yakuman', points: 650, weight: 1 },
+    { id: 'daisangen', category: 'yakuman', points: 650, weight: 1 },
+    { id: 'tsuuiisou', category: 'yakuman', points: 700, weight: 1 },
+    { id: 'ryuuiisou', category: 'yakuman', points: 700, weight: 1 },
+    { id: 'chuuren', category: 'yakuman', points: 750, weight: 1 },
+    { id: 'daisuushii', category: 'yakuman', points: 800, weight: 1 },
   ]
   return {
     version: 1,
@@ -44,6 +44,6 @@ export function createDefaultConfig(): GameConfig {
       houtei: asset('effect-houtei'),
     },
     template: asset('template'),
-    settings: { rounds: 3, language: 'zh-CN', sound: false },
+    settings: { rounds: 5, language: 'zh-CN', sound: false },
   }
 }

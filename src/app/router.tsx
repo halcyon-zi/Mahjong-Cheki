@@ -1,3 +1,4 @@
+import Catalog from '@/pages/Catalog'
 import { Routes, Route, Navigate } from 'react-router'
 import Home from '@/pages/Home'
 import Settings from '@/pages/Settings'
@@ -22,6 +23,7 @@ export default function Router() {
         path="/ranking/:id/round/:index/theme"
         element={<Result theme />}
       />
+      <Route path="/catalog" element={<Catalog />} />
       <Route path="/history" element={<History />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="*" element={<Navigate to="/" replace />} />

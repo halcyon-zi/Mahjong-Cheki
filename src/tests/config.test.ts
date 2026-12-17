@@ -1,6 +1,11 @@
 import { it, expect } from 'vitest'
 import { createDefaultConfig } from '@/config/defaults'
-import { parseConfig, validateConfig, maxBonus } from '@/config/validate'
+import {
+  inspectConfig,
+  parseConfig,
+  validateConfig,
+  maxBonus,
+} from '@/config/validate'
 import zh from '@/locales/zh-CN/translation.json'
 import ja from '@/locales/ja-JP/translation.json'
 import type { GameConfig } from '@/types'
@@ -12,7 +17,7 @@ it('matches the rules and both dictionaries', () => {
     800,
   ])
   expect(c.yaku.map((y) => y.weight)).toEqual([
-    25, 20, 18, 15, 12, 10, 40, 27, 20, 13, 30, 30, 13, 13, 8, 6,
+    25, 20, 18, 15, 12, 10, 40, 27, 20, 13, 1, 1, 1, 1, 1, 1,
   ])
   expect(c.states.map((s) => s.points)).toEqual([5, 5, 10, 15, 10, 10])
   for (const lang of [zh, ja]) {
@@ -73,4 +78,27 @@ it.each(Object.keys(invalid))('rejects %s', (key) => {
   const c = createDefaultConfig()
   invalid[key]!(c)
   expect(validateConfig(c)).not.toEqual([])
+})
+
+it('locates invalid editable values and clears errors on correction', () => {
+  const c = createDefaultConfig()
+  c.pools.normal = -1
+  c.thresholds.B = c.thresholds.C
+  c.yaku[10]!.weight = 0
+  expect(inspectConfig(c).fields).toEqual({
+    'pools.normal': 'nonnegative',
+    'thresholds.B': 'increasing',
+    'kokushi.weight': 'positive',
+  })
+  expect(inspectConfig(createDefaultConfig()).fields).toEqual({})
+})
+it('marks both conflicting scores and empty groups', () => {
+  const c = createDefaultConfig()
+  c.yaku[0]!.points = 110
+  expect(inspectConfig(c).fields).toMatchObject({
+    'yakuhai.points': 'gap',
+    'iipeikou.points': 'gap',
+  })
+  c.declarations = { none: 0, riichi: 0, ippatsu: 0 }
+  expect(inspectConfig(c).fields['declarations.none']).toBe('positiveGroup')
 })

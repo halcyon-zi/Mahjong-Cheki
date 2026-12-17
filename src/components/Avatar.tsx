@@ -1,7 +1,19 @@
+import { portrait, type Mood } from './portraits'
 const icons = Array.from(
   '🐱🐰🐼🐻🦊🐧🐨🐯🐸🐶🐹🦁🐷🐵🐣🐮🦄🐙🐳🦋🐬🐝🐞🐢🐥🦉🐺🐗🦝🦔🦦🦜',
 )
-export default function Avatar({ index }: { index: number }) {
+export default function Avatar({
+  index,
+  name,
+  mood,
+}: {
+  index: number
+  name: string
+  mood?: Mood
+}) {
+  const style = portrait(name, mood, true)
+  if (style)
+    return <span className="avatar portrait" style={style} aria-hidden="true" />
   return (
     <span className="avatar" aria-hidden="true">
       {icons[index % icons.length]}

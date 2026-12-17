@@ -10,16 +10,34 @@ export default function Home() {
   const { state } = useLocation()
   const navigate = useNavigate()
   const [error, setError] = useState(false)
+  const [showBack, setShowBack] = useState(false)
   const last = current && current.status !== 'endedEarly' ? current : paused[0]
   return (
     <section className="home">
-      <div className="snapshot" aria-hidden="true">
-        <img src="/lucky.svg" alt="" />
-        Mahjong Cheki ♡
-      </div>
+      <button
+        type="button"
+        className="snapshot"
+        data-back={showBack}
+        aria-label={
+          showBack ? `halcyon_zi · ${t('ui.photoFront')}` : t('ui.photoBack')
+        }
+        onClick={() => setShowBack((back) => !back)}
+      >
+        <span className="photo-front">
+          <span className="photo-print">
+            <img src="/lucky.svg" alt="" />
+          </span>
+          <span className="photo-glints" />
+          Mahjong Cheki
+        </span>
+        <span className="photo-back" aria-hidden="true">
+          <span>halcyon_zi</span>
+        </span>
+      </button>
       <div className="menu">
         <h1>麻雀チェキ</h1>
         <p>{t('ui.subtitle')}</p>
+        {!last && <p>{t('welcome')}</p>}
         <div className="stack">
           <button
             className="primary"
@@ -43,12 +61,6 @@ export default function Home() {
             <span aria-hidden="true">→</span>
           </button>
           {error && <p role="alert">{t('ui.actionError')}</p>}
-          {last && (
-            <Link className="button new-room" to="/new">
-              ＋ {t('ui.new')}
-            </Link>
-          )}
-
           <Link className="button" to="/history">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2" />

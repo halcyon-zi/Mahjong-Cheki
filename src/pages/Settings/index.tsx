@@ -1,9 +1,11 @@
+import { GradeArt } from '@/components/GradeArt'
+import { Link } from 'react-router'
 import { useGame } from '@/stores/game'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { PausedSessions } from '../Session'
 import { useTranslation } from 'react-i18next'
 import { createDefaultConfig } from '@/config/defaults'
-import { validateConfig } from '@/config/validate'
+import { inspectConfig, type FieldErrors } from '@/config/validate'
 import { loadConfig, saveConfig } from '@/services/config'
 import type { GameConfig } from '@/types'
 
@@ -15,15 +17,20 @@ export default function Settings() {
   const [errors, setErrors] = useState<string[]>([])
   const [message, setMessage] = useState('')
 
+  const [issues, setIssues] = useState<FieldErrors>({})
   function field(
-    label: string,
+    key: string,
+    label: ReactNode,
     value: number,
     update: (draft: GameConfig, value: number) => void,
   ) {
     return (
-      <label key={label}>
+      <label key={key}>
         {label}
         <input
+          id={key}
+          aria-invalid={!!issues[key]}
+          aria-describedby={issues[key] ? key + '-error' : undefined}
           type="number"
           required
           step="any"
@@ -34,18 +41,35 @@ export default function Settings() {
             update(draft, number)
             setConfig(draft)
             setMessage('')
-            setErrors([])
+            if (errors.length) {
+              const next = inspectConfig(draft)
+              setErrors(next.errors)
+              setIssues(next.fields)
+            }
           }}
         />
+        {issues[key] && (
+          <small className="field-error" id={key + '-error'}>
+            {t('feedback.' + issues[key])}
+          </small>
+        )}
       </label>
     )
   }
 
   function persist(draft: GameConfig, success: string) {
     setMessage('')
-    const issues = validateConfig(draft)
+    const { errors: issues, fields } = inspectConfig(draft)
+    setIssues(fields)
     setErrors(issues)
-    if (issues.length) return
+    if (issues.length) {
+      requestAnimationFrame(() =>
+        document
+          .querySelector<HTMLInputElement>('input[aria-invalid="true"]')
+          ?.focus(),
+      )
+      return
+    }
     try {
       saveConfig(draft)
       setConfig(draft)
@@ -64,6 +88,9 @@ export default function Settings() {
     <section className="stack">
       <h1>{t('settings')}</h1>
       <p>{t('ui.newOnly')}</p>
+      <Link className="button" to="/new">
+        ＋ {t('ui.new')}
+      </Link>
       <PausedSessions />
       <details className="erase">
         <summary>
@@ -96,7 +123,10 @@ export default function Settings() {
           </button>
           <button
             type="button"
-            onClick={() => persist(createDefaultConfig(), 'ui.restored')}
+            onClick={() => {
+              if (window.confirm(t('feedback.reset')))
+                persist(createDefaultConfig(), 'ui.restored')
+            }}
           >
             {t('ui.reset')}
           </button>
@@ -112,18 +142,20 @@ export default function Settings() {
             <ul>
               {errors.map((error, index) => (
                 <li key={index}>
-                  {error
-                    .split(' ')
-                    .map((part) =>
-                      t(`validation.${part}`, {
-                        defaultValue: t(`yaku.${part}`, {
-                          defaultValue: t(`state.${part}`, {
-                            defaultValue: part,
+                  {t('validation.' + error, {
+                    defaultValue: error
+                      .split(' ')
+                      .map((part) =>
+                        t(`validation.${part}`, {
+                          defaultValue: t(`yaku.${part}`, {
+                            defaultValue: t(`state.${part}`, {
+                              defaultValue: part,
+                            }),
                           }),
                         }),
-                      }),
-                    )
-                    .join(' ')}
+                      )
+                      .join(' '),
+                  })}
                 </li>
               ))}
             </ul>
@@ -133,9 +165,14 @@ export default function Settings() {
           <legend>{t('ui.poolWeights')}</legend>
           {(Object.keys(config.pools) as (keyof GameConfig['pools'])[]).map(
             (id) =>
-              field(t(`ui.${id}`), config.pools[id], (draft, value) => {
-                draft.pools[id] = value
-              }),
+              field(
+                'pools.' + id,
+                t(`ui.${id}`),
+                config.pools[id],
+                (draft, value) => {
+                  draft.pools[id] = value
+                },
+              ),
           )}
         </fieldset>
         <fieldset className="stack">
@@ -144,12 +181,22 @@ export default function Settings() {
             <div key={yaku.id}>
               <h2>{t(`yaku.${yaku.id}`)}</h2>
               <div className="fields">
-                {field(t('ui.weight'), yaku.weight, (draft, value) => {
-                  draft.yaku[index]!.weight = value
-                })}
-                {field(t('ui.base'), yaku.points, (draft, value) => {
-                  draft.yaku[index]!.points = value
-                })}
+                {field(
+                  yaku.id + '.weight',
+                  t('ui.weight'),
+                  yaku.weight,
+                  (draft, value) => {
+                    draft.yaku[index]!.weight = value
+                  },
+                )}
+                {field(
+                  yaku.id + '.points',
+                  t('ui.base'),
+                  yaku.points,
+                  (draft, value) => {
+                    draft.yaku[index]!.points = value
+                  },
+                )}
               </div>
             </div>
           ))}
@@ -158,9 +205,14 @@ export default function Settings() {
           <legend>{t('ui.events')}</legend>
           {(Object.keys(config.events) as (keyof GameConfig['events'])[]).map(
             (id) =>
-              field(t(`option.${id}`), config.events[id], (draft, value) => {
-                draft.events[id] = value
-              }),
+              field(
+                'events.' + id,
+                t(`option.${id}`),
+                config.events[id],
+                (draft, value) => {
+                  draft.events[id] = value
+                },
+              ),
           )}
         </fieldset>
         <fieldset className="fields">
@@ -171,6 +223,7 @@ export default function Settings() {
             ) as (keyof GameConfig['declarations'])[]
           ).map((id) =>
             field(
+              'declarations.' + id,
               t(`option.${id}`),
               config.declarations[id],
               (draft, value) => {
@@ -182,9 +235,14 @@ export default function Settings() {
         <fieldset className="fields">
           <legend>{t('ui.statePoints')}</legend>
           {config.states.map((state, index) =>
-            field(t(`state.${state.id}`), state.points, (draft, value) => {
-              draft.states[index]!.points = value
-            }),
+            field(
+              state.id,
+              t(`state.${state.id}`),
+              state.points,
+              (draft, value) => {
+                draft.states[index]!.points = value
+              },
+            ),
           )}
         </fieldset>
         <fieldset className="fields">
@@ -192,9 +250,14 @@ export default function Settings() {
           {(
             Object.keys(config.thresholds) as (keyof GameConfig['thresholds'])[]
           ).map((id) =>
-            field(id, config.thresholds[id], (draft, value) => {
-              draft.thresholds[id] = value
-            }),
+            field(
+              'thresholds.' + id,
+              <GradeArt grade={id} />,
+              config.thresholds[id],
+              (draft, value) => {
+                draft.thresholds[id] = value
+              },
+            ),
           )}
         </fieldset>
       </form>

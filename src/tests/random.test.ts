@@ -21,21 +21,46 @@ it('renormalizes, excludes zeros and handles interval boundaries', () => {
   expect(() => weighted([], Math.random)).toThrow()
   expect(() => weighted(choices, () => 1)).toThrow()
 })
+it('gives each remaining yakuman an equal interval through refill by default', () => {
+  const last = { ...p, completed: c.settings.rounds - 1 }
+  let pool = createPool(c)
+  expect(pool.remaining).toHaveLength(6)
+  for (let size = 6; size > 0; size--) {
+    expect(pool.remaining).toHaveLength(size)
+    for (const [index, id] of pool.remaining.entries()) {
+      for (const offset of [0, 0.999]) {
+        const rng = seededRandom(42)
+        let first = true
+        const result = proposeDraw(c, pool, last, () => {
+          if (!first) return rng()
+          first = false
+          return (index + offset) / size
+        })
+        expect(result.draw.yakuId).toBe(id)
+      }
+    }
+    pool = proposeDraw(c, pool, last, () => 0).pool
+  }
+  expect(pool).toEqual(createPool(c, 2))
+})
 it('replays seeds and stops after N draws', () => {
   const run = () => proposeDraw(c, createPool(c), p, seededRandom(42))
   expect(run()).toEqual(run())
-  expect(() => proposeDraw(c, createPool(c), { ...p, completed: 3 })).toThrow()
+  const last = { ...p, completed: c.settings.rounds - 1 }
+  const { progress } = proposeDraw(c, createPool(c), last, seededRandom(42))
+  expect(progress.completed).toBe(c.settings.rounds)
+  expect(() => proposeDraw(c, createPool(c), progress)).toThrow()
 })
 it('leaves the input intact on failure inside generation', () => {
   const pool = createPool(c),
     before = structuredClone(pool),
-    last = { ...p, completed: 2 }
+    last = { ...p, completed: c.settings.rounds - 1 }
   let calls = 0
   expect(() =>
     proposeDraw(c, pool, last, () => (++calls === 6 ? NaN : 0)),
   ).toThrow()
   expect(pool).toEqual(before)
-  expect(last.completed).toBe(2)
+  expect(last.completed).toBe(c.settings.rounds - 1)
 })
 it('allows ordinary repeats and excludes yakuman after a natural win', () => {
   const a = proposeDraw(c, createPool(c), p, () => 0.99)

@@ -53,12 +53,13 @@ it('locks the roster, rounds and independent configuration snapshots', () => {
   expect(() => {
     a.config.settings.rounds = 1
   }).toThrow()
-  c.settings.rounds = 5
+  expect(a.config.settings.rounds).toBe(5)
+  c.settings.rounds = 3
   draft.config.settings.rounds = 9
   draft.config.yaku[0]!.points = 101
   const next = draw(a, nextDrawId(a), () => 0)
   expect(next.results[0]!.score).toBe(100)
-  expect(playerStats(next).remaining).toBe(2)
+  expect(playerStats(next).remaining).toBe(4)
   expect(playerStats(b).completed).toBe(0)
   expect(next.config).toBe(a.config)
 })

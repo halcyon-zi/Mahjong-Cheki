@@ -1,3 +1,9 @@
+import { GradeArt } from '@/components/GradeArt'
+import { playSound } from '@/services/audio'
+import Pet from '@/components/Pet'
+import { resultMood } from '@/components/portraits'
+import Ceremony from './Ceremony'
+import type { ReactNode } from 'react'
 import Avatar from '@/components/Avatar'
 import { useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router'
@@ -7,68 +13,17 @@ import Hand, { tileFace } from '@/components/Hand'
 import { validateHand } from '@/core/mahjong'
 import { pendingResult, playerStats } from '@/core/session'
 import { useGame } from '@/stores/game'
-import type { DrawResult, Session, YakuId, MahjongTile } from '@/types'
+import type { DrawResult, Session, MahjongTile } from '@/types'
 
-const motifs: Record<YakuId, string> = {
-  yakuhai: '東　白　中',
-  iipeikou: '♡　♡',
-  chiitoitsu: '♡♡　☆☆　◇◇　○○　✿✿　□□　△△',
-  toitoi: '♡♡♡　☆☆☆　◇◇◇　○○○',
-  sanshoku: '♥　♡　♥',
-  ittsuu: '〰　〰　〰',
-  honitsu: '●　東',
-  shousangen: '白　發　中',
-  ryanpeikou: '♡　♡　☆　☆',
-  chinitsu: '●　●　●',
-  kokushi: '♕　☆',
-  daisangen: '白　發　中',
-  tsuuiisou: '東　南　西　北',
-  ryuuiisou: '♣　♧',
-  chuuren: '✿　◇　✿',
-  daisuushii: '東　南　西　北',
-}
+import DrawingGuide from '@/components/DrawingGuide'
 
-export function RoundSummary({
+function MahjongDetails({
   result,
   session,
 }: {
   result: DrawResult
   session: Session
 }) {
-  const { t } = useTranslation()
-  return (
-    <>
-      <p>
-        {t('ui.round', { number: result.round })} · {t(`ui.${result.category}`)}
-      </p>
-      <h2>{t(`yaku.${result.yakuId}`)}</h2>
-      <p className="score">
-        {t('ui.points', { score: result.score })} · {result.rarity}
-      </p>
-      <p>
-        {t('ui.base')}{' '}
-        {session.config.yaku.find((y) => y.id === result.yakuId)?.points}
-      </p>
-
-      {result.states.length ? (
-        <ul className="tags">
-          {result.states.map((state, i) => (
-            <li key={state} style={{ animationDelay: 700 + i * 420 + 'ms' }}>
-              {t(`state.${state}`)} +
-              {session.config.states.find((item) => item.id === state)?.points}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>
-          {t('ui.states')} · {t('ui.none')}
-        </p>
-      )}
-    </>
-  )
-}
-
-function MahjongDetails({ result }: { result: DrawResult }) {
   const { t } = useTranslation()
   const report = validateHand(
     result.hand,
@@ -101,7 +56,7 @@ function MahjongDetails({ result }: { result: DrawResult }) {
   }
   const { method, seat, round } = result.context
   return (
-    <details open className="lesson">
+    <details className="lesson">
       <summary>🀄 {t('ui.details')}</summary>
       <div className="stack">
         <article>
@@ -109,6 +64,11 @@ function MahjongDetails({ result }: { result: DrawResult }) {
             ✦ {t('rules.main')} · {t('rules.why')}
           </small>
           <h2>{t('yaku.' + result.yakuId)}</h2>
+          <p>
+            {t('ui.base')}{' '}
+            {session.config.yaku.find((y) => y.id === result.yakuId)?.points}
+          </p>
+          <p>{t('story.' + result.yakuId)}</p>
           <p>{t('rules.' + result.yakuId)}</p>
           <div className="context">
             <strong>
@@ -172,40 +132,28 @@ function RoundBody({
   session,
   result,
   live = false,
+  children,
   theme = false,
 }: {
   session: Session
   result: DrawResult
+  children?: ReactNode
   live?: boolean
   theme?: boolean
 }) {
-  const { t } = useTranslation()
   return (
     <>
-      {' '}
-      <div className="prize" data-live={live} data-grade={result.rarity}>
-        <RoundSummary result={result} session={session} />
-      </div>
-      <Hand result={result} />
-      <MahjongDetails result={result} />
-      <details key={result.id} className="painting" open={theme || undefined}>
-        <summary>🎨 {t('ui.viewTheme')}</summary>
-        <h2>
-          {t(`yaku.${result.yakuId}`)} · {t(`theme.${result.yakuId}`)}
-        </h2>
-        <p>{t(`guide.${result.yakuId}`)}</p>
-        <figure className="theme-card">
-          <div aria-hidden="true">{motifs[result.yakuId]}</div>
-          <figcaption>{t(`theme.${result.yakuId}`)}</figcaption>
-        </figure>
-        {result.states.length > 0 && (
-          <ul className="tags">
-            {result.states.map((state) => (
-              <li key={state}>{t(`decoration.${state}`)}</li>
-            ))}
-          </ul>
-        )}
-      </details>
+      <Ceremony live={live} result={result} config={session.config}>
+        <Hand result={result} />
+      </Ceremony>
+      {children}
+      <MahjongDetails result={result} session={session} />
+      <DrawingGuide
+        key={result.id}
+        result={result}
+        config={session.config}
+        initial={theme}
+      />
     </>
   )
 }
@@ -231,7 +179,6 @@ export function PlayerSummary() {
   const rounds = session.results
     .filter((r) => r.playerId === player.id)
     .reverse()
-  const stats = playerStats(session, player.id)
   function proceed(path: string) {
     const end = path.startsWith('/ranking/')
     if (
@@ -252,31 +199,49 @@ export function PlayerSummary() {
   return (
     <section className="stack celebration recap">
       <h1>
-        <Avatar index={session.players.indexOf(player)} /> {player.nickname} ·{' '}
-        {t('ui.summary')}
+        <Pet
+          name={player.nickname}
+          mood={rounds[0] ? resultMood(rounds[0]) : 'default'}
+        />
+        <Avatar
+          name={player.nickname}
+          index={session.players.indexOf(player)}
+        />{' '}
+        {player.nickname}
       </h1>
-      <div className="total">
-        <span>
-          {t('ui.progress', {
-            done: stats.completed,
-            rounds: session.config.settings.rounds,
-          })}
-        </span>
-        <strong>{t('ui.points', { score: stats.total })}</strong>
-      </div>
       {rounds.map((round, i) =>
         i === 0 ? (
           <RoundBody
             key={round.id}
             result={round}
             session={session}
-            live={!!pending}
-          />
+            live={!!pending && !!state?.play}
+          >
+            {' '}
+            {error && <p role="alert">{t('ui.actionError')}</p>}
+            <div className="actions">
+              {session.status === 'active' ? (
+                <button className="primary" onClick={() => proceed('/players')}>
+                  {t('ui.nextPlayer')}
+                </button>
+              ) : (
+                <button
+                  className="primary"
+                  onClick={() => proceed('/players?add')}
+                >
+                  ＋ {t('ui.addNext')}
+                </button>
+              )}
+              <button onClick={() => proceed('/ranking/' + session.id)}>
+                {t(session.status === 'active' ? 'ui.end' : 'ui.finish')}
+              </button>
+            </div>
+          </RoundBody>
         ) : (
           <details key={round.id} className="prior">
             <summary>
               {t('ui.round', { number: round.round })} ·{' '}
-              {t('yaku.' + round.yakuId)} · {round.rarity} ·{' '}
+              {t('yaku.' + round.yakuId)} · <GradeArt grade={round.rarity} /> ·{' '}
               {t('ui.points', { score: round.score })}
             </summary>
             <div className="stack">
@@ -285,21 +250,6 @@ export function PlayerSummary() {
           </details>
         ),
       )}
-      {error && <p role="alert">{t('ui.actionError')}</p>}
-      <div className="actions">
-        {session.status === 'active' ? (
-          <button className="primary" onClick={() => proceed('/players')}>
-            {t('ui.nextPlayer')}
-          </button>
-        ) : (
-          <button className="primary" onClick={() => proceed('/players?add')}>
-            ＋ {t('ui.addNext')}
-          </button>
-        )}
-        <button onClick={() => proceed('/ranking/' + session.id)}>
-          {t(session.status === 'active' ? 'ui.end' : 'ui.finish')}
-        </button>
-      </div>
     </section>
   )
 }
@@ -329,7 +279,8 @@ export default function Result({ theme = false }: { theme?: boolean }) {
   )
     return <Navigate to="/draw" replace />
   const player = session.players.find((p) => p.id === result.playerId)!
-  if (live && !playerStats(session, player.id).remaining)
+  const stats = playerStats(session, player.id)
+  if (live && !stats.remaining)
     return (
       <Navigate to={'/player/' + player.id} state={location.state} replace />
     )
@@ -338,6 +289,7 @@ export default function Result({ theme = false }: { theme?: boolean }) {
     try {
       setDestination('/draw')
       nextRound(result.id)
+      playSound('draw')
     } catch {
       setDestination(undefined)
       setError(true)
@@ -347,19 +299,38 @@ export default function Result({ theme = false }: { theme?: boolean }) {
   return (
     <section className="stack celebration">
       <h1>
-        <Avatar index={session.players.indexOf(player)} /> {player.nickname} ·{' '}
-        {t('ui.result')}
+        <Pet name={player.nickname} mood={resultMood(result)} />
+        <Avatar
+          name={player.nickname}
+          index={session.players.indexOf(player)}
+        />{' '}
+        {player.nickname}
       </h1>
-      <RoundBody session={session} result={result} live={live} theme={theme} />
-      {error && <p role="alert">{t('ui.actionError')}</p>}
-
-      {live && (
-        <div className="actions">
-          <button className="primary" onClick={continueGame}>
-            {t('ui.next')}
-          </button>
-        </div>
-      )}
+      <RoundBody
+        session={session}
+        result={result}
+        live={live && !!location.state?.play}
+        theme={theme}
+      >
+        {' '}
+        {error && <p role="alert">{t('ui.actionError')}</p>}
+        {live && stats.hasYakuman && (
+          <p className="score-progress">
+            ✦{' '}
+            {t('feedback.progress', {
+              total: stats.total,
+              left: stats.remaining,
+            })}
+          </p>
+        )}
+        {live && (
+          <div className="actions">
+            <button className="primary" onClick={continueGame}>
+              {t('ui.next')}
+            </button>
+          </div>
+        )}
+      </RoundBody>
     </section>
   )
 }

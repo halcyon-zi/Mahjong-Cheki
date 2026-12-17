@@ -1,3 +1,5 @@
+import SoundToggle from '@/components/SoundToggle'
+import CafeMotifs from '@/components/CafeMotifs'
 import { useGame } from '@/stores/game'
 import { Component, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Link, useLocation } from 'react-router'
@@ -37,6 +39,15 @@ function Navigation() {
         <span>{t('ui.homeShort')}</span>
       </Link>
       <Link
+        className="book"
+        state={state}
+        to="/catalog"
+        aria-label={t('catalog.title')}
+      >
+        <span aria-hidden="true">📖</span>
+        <span>{t('catalog.title')}</span>
+      </Link>
+      <Link
         className="cup"
         to={target ? '/ranking/' + target : '/history'}
         state={state}
@@ -58,10 +69,25 @@ export default function App() {
   }, [language])
   return (
     <BrowserRouter>
+      <div className="sky" aria-hidden="true">
+        <CafeMotifs />
+        {Array.from({ length: 28 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              left: ((i * 37) % 100) + '%',
+              animationDelay: -(i * 7.3) + 's',
+              top: ((i * 23) % 100) + '%',
+              animationDuration: 9 + (i % 7) * 2 + 's',
+            }}
+          />
+        ))}
+      </div>
       <header className="site-header">
         <PageBoundary message={t('ui.loadError')}>
           <Navigation />
         </PageBoundary>
+        <SoundToggle />
         <div className="actions" role="group" aria-label={t('ui.language')}>
           <button
             lang="zh-CN"

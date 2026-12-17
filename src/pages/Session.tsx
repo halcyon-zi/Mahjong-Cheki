@@ -1,3 +1,5 @@
+import { playSound } from '@/services/audio'
+import Pet from '@/components/Pet'
 import Avatar from '@/components/Avatar'
 import { useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
@@ -61,6 +63,24 @@ export function PausedSessions() {
     </details>
   )
 }
+function LobbyBanner({
+  title,
+  subtitle,
+}: {
+  title: string
+  subtitle?: string
+}) {
+  return (
+    <div className="lobby-banner">
+      <img src="/lucky.svg" alt="" />
+      <div>
+        <small aria-hidden="true">— MAHJONG CHEKI —</small>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+    </div>
+  )
+}
 export function NewSession() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -90,11 +110,11 @@ export function NewSession() {
   }
 
   return (
-    <section className="party">
-      <h1>{t('ui.new')}</h1>
+    <section className="party lobby">
+      <LobbyBanner title={t('ui.new')} />
       <form className="stack" onSubmit={submit}>
         <label className="party-title">
-          <img src="/lucky.svg" alt="" />
+          <span aria-hidden="true">✎</span>
           <input
             name="name"
             aria-label={t('ui.sessionName')}
@@ -120,12 +140,14 @@ export function NewSession() {
           </button>
         </div>
         <fieldset className="stack">
-          <legend>{t('ui.players')}</legend>
+          <legend>
+            {t('ui.players')} <b>{names.length}</b>
+          </legend>
           {names.map((player, index) => (
             <div className="actions roster" key={player.id}>
               <label>
                 <span aria-hidden="true">
-                  <Avatar index={index} />
+                  <Avatar name={player.value} index={index} />
                 </span>
                 <input
                   aria-label={t('ui.nickname', { count: index + 1 })}
@@ -189,17 +211,23 @@ export function Players() {
     return <Navigate to={rankingPage} replace />
 
   return (
-    <section className="stack">
-      <h1>
-        {t(
+    <section className="stack lobby seats">
+      <Pet
+        name={
+          session.players.find((p) => p.id === session.currentPlayerId)
+            ?.nickname
+        }
+      />{' '}
+      <LobbyBanner
+        title={t(
           !session.players.length
             ? 'ui.add'
             : session.status === 'completed'
               ? 'ui.allDone'
               : 'ui.queue',
         )}
-      </h1>
-      <p>{session.name || t('ui.unnamed')}</p>
+        subtitle={session.name || t('ui.unnamed')}
+      />
       {session.players.map((player, index) => {
         const { completed, remaining, total } = playerStats(session, player.id)
         const turn = remaining > 0 && session.currentPlayerId === player.id
@@ -218,23 +246,26 @@ export function Players() {
                   return
                 }
                 draw(nextDrawId(session))
+                playSound('draw')
                 navigate('/draw')
               } catch {
                 setError(true)
               }
             }}
           >
-            <strong>
-              <Avatar index={index} /> {player.nickname} ·{' '}
-              {t(turn ? 'ui.play' : remaining ? 'ui.waiting' : 'ui.summary')}
-            </strong>
-            <span>
+            <Avatar name={player.nickname} index={index} />
+            <strong>{player.nickname}</strong>
+            <b>
+              {t(turn ? 'ui.play' : remaining ? 'ui.waiting' : 'ui.summary')}{' '}
+              {turn ? '▶' : remaining ? '…' : '✓'}
+            </b>
+            <small>
               {t('ui.progress', {
                 done: completed,
                 rounds: session.config.settings.rounds,
               })}{' '}
               · {t('ui.points', { score: total })}
-            </span>
+            </small>
             <progress
               aria-hidden="true"
               value={completed}
@@ -243,7 +274,7 @@ export function Players() {
           </button>
         )
       })}
-      <JoinPlayer count={session.players.length} />
+      <JoinPlayer key={session.players.length} count={session.players.length} />
       {error && <p role="alert">{t('ui.actionError')}</p>}
       <div className="actions">
         <button
@@ -274,6 +305,7 @@ export function JoinPlayer({ count }: { count: number }) {
   const join = useGame((s) => s.join)
   const navigate = useNavigate()
   const [error, setError] = useState(false)
+  const [draft, setDraft] = useState('')
   const nickname = t('ui.nickname', { count: count + 1 })
   return (
     <form
@@ -290,10 +322,11 @@ export function JoinPlayer({ count }: { count: number }) {
         }
       }}
     >
-      <Avatar index={count} />
+      <Avatar name={draft} index={count} />
       <input
         autoFocus={query.has('add')}
         name="nickname"
+        onChange={(e) => setDraft(e.currentTarget.value)}
         required
         pattern=".*\S.*"
         aria-label={nickname}

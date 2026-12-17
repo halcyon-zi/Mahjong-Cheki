@@ -1,0 +1,186 @@
+.grade-effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.grade-effects g:nth-child(2) {
+  --lag: 0.26s;
+}
+.grade-effects g:nth-child(3) {
+  --lag: 0.6s;
+}
+.grade-effects g:nth-child(4) {
+  --lag: 0.16s;
+}
+.grade-effects g:nth-child(5) {
+  --lag: 0.8s;
+}
+.grade-effects g:nth-child(6) {
+  --lag: 0.45s;
+}
+.grade-effects
+  :is(
+    .coffee-wisp,
+    .tea-leaf,
+    .berry-fizz,
+    .sugar-heart,
+    .latte-star,
+    .latte-swirl
+  ) {
+  animation: var(--motion) var(--period, 3s) ease-in-out var(--lag, 0s) infinite
+    both;
+}
+.coffee-wisp {
+  --motion: steam-rise;
+  --period: 3.8s;
+  stroke-dasharray: 44;
+}
+.tea-leaf {
+  --motion: leaf-turn;
+  --period: 3.6s;
+}
+.berry-fizz {
+  --motion: fizz-rise;
+}
+.berry-fizz path {
+  animation: fizz-pop 3s ease-in-out var(--lag, 0s) infinite both;
+}
+.sugar-heart {
+  --motion: sugar-lift;
+  filter: drop-shadow(0 1px 2px #f4687d99);
+}
+.latte-star {
+  --motion: latte-glint;
+  --period: 2.2s;
+  filter: drop-shadow(0 0 4px #ffbd37);
+}
+.latte-swirl {
+  --motion: latte-pour;
+  stroke-dasharray: 420;
+  filter: drop-shadow(0 0 3px #ffbb4d);
+}
+@keyframes steam-rise {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 44;
+  }
+  26% {
+    opacity: 0.85;
+    stroke-dashoffset: 0;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate(-5px, -14px);
+    stroke-dashoffset: -44;
+  }
+}
+@keyframes leaf-turn {
+  0% {
+    opacity: 0;
+    transform: translate(-12px, -10px) rotate(-70deg) scale(0.2);
+  }
+  20% {
+    opacity: 1;
+    transform: rotate(15deg);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(6px, 6px) rotate(95deg) scaleX(0.55);
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translate(-5px, 15px) rotate(175deg) scale(0.5);
+  }
+}
+@keyframes fizz-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.2);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(0) scale(0.9);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.15);
+  }
+  55%,
+  100% {
+    opacity: 0;
+    transform: translateY(-9px) scale(1.45);
+  }
+}
+@keyframes fizz-pop {
+  0%,
+  35% {
+    transform: scale(0);
+  }
+  46%,
+  100% {
+    transform: scale(1.2);
+  }
+}
+@keyframes sugar-lift {
+  0% {
+    opacity: 0;
+    transform: translateY(9px) scale(0.1);
+  }
+  14% {
+    opacity: 1;
+    transform: rotate(-15deg) scale(1.3);
+  }
+  32% {
+    opacity: 1;
+    transform: rotate(12deg) scale(0.95);
+  }
+  66%,
+  100% {
+    opacity: 0;
+    transform: translate(5px, -14px) scale(0.6);
+  }
+}
+@keyframes latte-glint {
+  0%,
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(0.1) rotate(-45deg);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1.45) rotate(0deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(0.9) rotate(15deg);
+  }
+}
+@keyframes latte-pour {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 420;
+  }
+  10%,
+  46% {
+    opacity: 1;
+  }
+  52% {
+    stroke-dashoffset: 0;
+  }
+  76%,
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -420;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grade-effects {
+    display: none;
+  }
+}

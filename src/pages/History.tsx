@@ -1,3 +1,6 @@
+import { GradeArt } from '@/components/GradeArt'
+import { useRef } from 'react'
+import Pet from '@/components/Pet'
 import Avatar from '@/components/Avatar'
 import { Link, Navigate, useParams, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -32,6 +35,12 @@ export function History() {
 
 export function Ranking() {
   const { t } = useTranslation()
+  const board = useRef<HTMLElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+  function toTop() {
+    title.current?.focus({ preventScroll: true })
+    window.scrollTo({ top: 0 })
+  }
   const { id } = useParams()
   const { state } = useLocation()
   const { current, history, paused } = useGame((s) => s)
@@ -41,9 +50,11 @@ export function Ranking() {
       : [...history, ...paused].find((record) => record.id === id)
   if (!session) return <Navigate to="/history" replace />
   const hidden = !!session.pendingId && state?.revealedId !== session.pendingId
+  const rows = ranking(session, hidden)
+  const leader = rows.find((p) => p.rank === 1 && p.drawCount > 0)
   return (
-    <section className="stack standings">
-      <h1>
+    <section ref={board} className="stack standings">
+      <h1 ref={title} tabIndex={-1}>
         <span aria-hidden="true">🏆 </span>
         {t('ui.ranking')}
       </h1>
@@ -51,7 +62,23 @@ export function Ranking() {
         {session.name || t('ui.unnamed')} · {t(`ui.${session.status}`)}
       </p>
       {hidden && <p>{t('ui.hidden')}</p>}
-      {ranking(session, hidden).map((player) => (
+      <Pet name={leader?.nickname} mood="proud" />
+      <div className="rank-tools">
+        <button
+          onClick={() => {
+            board.current
+              ?.querySelectorAll<HTMLDetailsElement>(':scope > details[open]')
+              .forEach((row) => {
+                row.open = false
+              })
+            toTop()
+          }}
+        >
+          {t('feedback.fold')}
+        </button>
+        <button onClick={toTop}>↑ {t('feedback.top')}</button>
+      </div>
+      {rows.map((player) => (
         <details key={player.playerId}>
           <summary>
             <strong>
@@ -62,6 +89,10 @@ export function Ranking() {
               ) : null}
               #{player.rank}{' '}
               <Avatar
+                name={player.nickname}
+                mood={
+                  player.rank === 1 && player.drawCount ? 'proud' : 'default'
+                }
                 index={session.players.findIndex(
                   (p) => p.id === player.playerId,
                 )}
@@ -82,7 +113,7 @@ export function Ranking() {
                     <span>{t('ui.round', { number: result.round })}</span>
                     <strong>{t('yaku.' + result.yakuId)}</strong>
                     <b>
-                      {result.rarity} ·{' '}
+                      <GradeArt grade={result.rarity} /> ·{' '}
                       {t('ui.points', { score: result.score })}
                     </b>
                   </div>

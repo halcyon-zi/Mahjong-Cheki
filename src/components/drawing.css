@@ -1,0 +1,93 @@
+.art-guide {
+  background: #fff8ef;
+  border: 2px solid #ffced9;
+  border-radius: 1.25rem;
+  padding: 1rem;
+  margin: 0.8rem auto;
+  text-align: center;
+  max-width: 52rem;
+  color: #64384a;
+}
+.art-guide h2 {
+  color: #a23460;
+  margin: 0.5rem 0;
+}
+.art-guide p {
+  margin: 0.75rem auto;
+  max-width: 32em;
+  line-height: 1.7;
+}
+.art-tags,
+.art-tags li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.art-tags {
+  padding: 0;
+  margin: 0.5rem auto 1rem;
+}
+.art-tags li {
+  background: white;
+  border-radius: 1rem;
+  padding: 0.25rem 0.7rem;
+}
+.art-strip {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding: 0.4rem;
+}
+main .art-strip button {
+  flex: 1 0 30%;
+  width: auto;
+  min-width: min(86%, 13rem);
+  max-width: 24rem;
+  margin: auto;
+  scroll-snap-align: center;
+  padding: 0.4rem;
+  background: white;
+  color: #833955;
+  border-radius: 0.8rem;
+  cursor: zoom-in;
+  height: auto;
+  display: block;
+}
+.art-frame {
+  display: block;
+  overflow: hidden;
+  background: #fff7ec;
+  border-radius: 0.6rem;
+}
+.art-frame img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.art-frame.pose img {
+  width: 300%;
+}
+.art-dialog {
+  margin: auto;
+  padding: 0.7rem;
+  border: none;
+  border-radius: 1rem;
+  width: min(94vw, 55rem);
+  max-height: 94dvh;
+  overflow: auto;
+  background: #fff8ef;
+}
+.art-dialog:has(.pose) {
+  width: min(94vw, 53dvh);
+}
+.art-dialog::backdrop {
+  background: #30172aba;
+}
+.art-dialog button {
+  margin-bottom: 0.5rem;
+}

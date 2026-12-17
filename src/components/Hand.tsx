@@ -52,7 +52,9 @@ export function RevealHand({
               }
               onClick={() => onFlip(index)}
             >
-              <span className="tile back">✿</span>
+              <span className="tile back">
+                <span className="coffee-bean" aria-hidden="true" />
+              </span>
               {open && (
                 <span className="tile face">
                   <TileArt tile={tile} />
@@ -65,7 +67,11 @@ export function RevealHand({
     </div>
   )
 }
-export default function Hand({ result }: { result: DrawResult }) {
+export default function Hand({
+  result,
+}: {
+  result: Pick<DrawResult, 'hand' | 'context'>
+}) {
   const { t } = useTranslation()
   const sorted = [...result.hand.concealed].sort((a, b) => order(a) - order(b))
   const winning = sorted.lastIndexOf(result.context.winningTile)

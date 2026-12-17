@@ -1,0 +1,71 @@
+.avatar.portrait {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background-color: #ffeed5;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 2px white;
+}
+.seats .player .avatar.portrait {
+  background-repeat: no-repeat;
+}
+button.maid-pet,
+button.maid-pet:enabled:is(:hover, :active) {
+  --h: clamp(100px, 18vh, 184px);
+  --w: calc(var(--h) * 416/724);
+  position: fixed;
+  top: calc(100% - var(--h) - 16px);
+  left: calc(100% - var(--w) - 12px);
+  z-index: 12;
+  width: var(--w);
+  height: var(--h);
+  min-width: 0;
+  min-height: 0;
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transform: none;
+  transition: none;
+}
+button.maid-pet.mini,
+button.maid-pet.mini:enabled:is(:hover, :active) {
+  --w: 46px;
+  --h: 46px;
+}
+.maid-pet span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #63321344);
+}
+.maid-pet.mini span {
+  border-radius: 50%;
+  background-color: #fff1d9;
+  box-shadow: 0 0 0 2px white;
+}
+@media (max-width: 640px) {
+  button.maid-pet:not(.mini),
+  button.maid-pet:not(.mini):enabled:is(:hover, :active) {
+    --h: 100px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .maid-pet:not(.mini) span {
+    animation: pet-float 3s ease-in-out infinite;
+  }
+  .maid-pet:active span {
+    animation-play-state: paused;
+  }
+  @keyframes pet-float {
+    50% {
+      translate: 0 -4px;
+    }
+  }
+}
