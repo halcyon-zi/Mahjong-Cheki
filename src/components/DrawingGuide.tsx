@@ -128,10 +128,7 @@ export default function DrawingGuide({
           <Reference
             title={title}
             poses={poses}
-            src={
-              path ??
-              '/assets/themes/reference/' + id + (poses ? '.png' : '.svg')
-            }
+            src={path ?? '/assets/themes/reference/' + id + '.png?v=2'}
           />
         )}
       </section>

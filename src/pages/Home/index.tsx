@@ -1,3 +1,5 @@
+import CafeIcon from '@/components/CafeIcon'
+import { playerStats, pendingResult } from '@/core/session'
 import { useGame } from '@/stores/game'
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router'
@@ -12,6 +14,12 @@ export default function Home() {
   const [error, setError] = useState(false)
   const [showBack, setShowBack] = useState(false)
   const last = current && current.status !== 'endedEarly' ? current : paused[0]
+  const player = last?.players.find((p) => p.id === last.currentPlayerId)
+  const pending = last && pendingResult(last)
+  const stats = last && player ? playerStats(last, player.id) : undefined
+  const done = stats
+    ? stats.completed - (pending && pending.id !== state?.revealedId ? 1 : 0)
+    : 0
   return (
     <section className="home">
       <button
@@ -37,7 +45,29 @@ export default function Home() {
       <div className="menu">
         <h1>麻雀チェキ</h1>
         <p>{t('ui.subtitle')}</p>
-        {!last && <p>{t('welcome')}</p>}
+        {last ? (
+          <div className="resume-note">
+            <strong>{last.name || t('ui.unnamed')}</strong>
+            {player && (
+              <span>
+                {player.nickname} ·{' '}
+                {t('ui.progress', {
+                  done,
+                  rounds: last.config.settings.rounds,
+                })}
+              </span>
+            )}
+            {player && (
+              <progress
+                value={done}
+                max={last.config.settings.rounds}
+                aria-label={player.nickname}
+              />
+            )}
+          </div>
+        ) : (
+          <p>{t('welcome')}</p>
+        )}
         <div className="stack">
           <button
             className="primary"
@@ -57,25 +87,28 @@ export default function Home() {
               }
             }}
           >
-            {t('ui.start')}
+            <CafeIcon name="tile" />
+            {t(last ? 'ui.resume' : 'ui.start')}
             <span aria-hidden="true">→</span>
           </button>
           {error && <p role="alert">{t('ui.actionError')}</p>}
           <Link className="button" to="/history">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v5l4 2" />
-            </svg>
+            <CafeIcon name="history" />
             {t('ui.history')}
           </Link>
           <Link className="button" to="/settings">
-            <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M2 7h4m6 0h10M2 17h10m6 0h4" />
-              <circle cx="9" cy="7" r="3" />
-              <circle cx="15" cy="17" r="3" />
-            </svg>
+            <CafeIcon name="settings" />
             {t('settings')}
           </Link>
         </div>
+      </div>
+      <div className="cafe-counter" aria-hidden="true">
+        <div className="latte-art">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="tile-snack" />
       </div>
     </section>
   )

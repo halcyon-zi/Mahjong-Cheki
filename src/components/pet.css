@@ -50,11 +50,33 @@ button.maid-pet.mini:enabled:is(:hover, :active) {
   background-color: #fff1d9;
   box-shadow: 0 0 0 2px white;
 }
-@media (max-width: 640px) {
-  button.maid-pet:not(.mini),
-  button.maid-pet:not(.mini):enabled:is(:hover, :active) {
-    --h: 100px;
-  }
+button.maid-pet[data-docked='true'],
+button.maid-pet[data-docked='true']:enabled:is(:hover, :active) {
+  position: static;
+  float: right;
+  order: 1;
+  flex: none;
+  margin-inline-start: 0.45rem;
+  touch-action: pan-y;
+}
+button.maid-pet[data-docked='true']:not(.mini),
+button.maid-pet[data-docked='true']:not(.mini):enabled:is(:hover, :active) {
+  --h: 80px;
+}
+button.maid-pet[data-docked='true'][data-left='true'] {
+  float: left;
+  order: -1;
+  margin-inline: 0 0.45rem;
+}
+.lobby-banner:has(.maid-pet) img {
+  display: none;
+}
+h1:has(> .maid-pet) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
 }
 @media (prefers-reduced-motion: no-preference) {
   .maid-pet:not(.mini) span {

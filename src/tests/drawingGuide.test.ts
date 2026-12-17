@@ -9,13 +9,12 @@ it('ships drawing references and prompts for every yaku and decoration', () => {
   for (const { id, category } of config.yaku) {
     const poses = category === 'yakuman'
     const path = 'public/assets/themes/reference/' + id
-    if (poses) {
-      const png = readFileSync(path + '.png')
-      expect(png.readUInt32BE(0)).toBe(0x89504e47)
-      expect(png.readUInt32BE(16) / png.readUInt32BE(20)).toBeCloseTo(2, 1)
-    } else {
-      expect(readFileSync(path + '.svg', 'utf8')).toContain('<svg')
-    }
+    const png = readFileSync(path + '.png')
+    expect(png.readUInt32BE(0)).toBe(0x89504e47)
+    expect(png.readUInt32BE(16) / png.readUInt32BE(20)).toBeCloseTo(
+      poses ? 2 : 1.5,
+      1,
+    )
     for (const locale of [zh, ja]) {
       expect(locale.guide[id]).toBeTruthy()
       expect(locale.theme[id]).toBeTruthy()

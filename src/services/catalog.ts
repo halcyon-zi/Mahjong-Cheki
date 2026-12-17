@@ -13,14 +13,30 @@ export const catalog = catalogConfig.yaku.map(({ id, category }, index) => ({
   example: generateHand(id, [], { random: seededRandom(index + 1) }),
 }))
 
-export function searchCatalog(query: string, filter: YakuCategory | 'all') {
+const entries = [
+  ...catalog,
+  ...catalogConfig.states.map(({ id, points }, index) => ({
+    id,
+    points,
+    category: 'lucky' as const,
+    number: String(catalog.length + index + 1),
+  })),
+]
+export function searchCatalog(
+  query: string,
+  filter: YakuCategory | 'all' | 'lucky',
+) {
   const key = query.normalize('NFKC').trim().toLowerCase()
-  return catalog.filter(({ id, category, number }) => {
+  return entries.filter(({ id, category, number }) => {
     if (filter !== 'all' && filter !== category) return false
     if (/^\d+$/.test(key)) return Number(number) === Number(key)
     return [
       id,
-      ...[zh, ja].flatMap((lang) => [lang.yaku[id], lang.nickname[id]]),
+      ...[zh, ja].flatMap((lang) =>
+        category === 'lucky'
+          ? [lang.state[id], lang.luck.time, lang.decoration[id]]
+          : [lang.yaku[id], lang.nickname[id]],
+      ),
     ].some((name) => name.normalize('NFKC').toLowerCase().includes(key))
   })
 }

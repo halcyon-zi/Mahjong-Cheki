@@ -1,21 +1,37 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import SoundToggle from '@/components/SoundToggle'
 import DrawingGuide from '@/components/DrawingGuide'
 import { InstantPhoto } from './Ceremony'
 import Hand, { tileFace } from '@/components/Hand'
 import { searchCatalog, catalogConfig } from '@/services/catalog'
-import type { YakuCategory } from '@/types'
+import { symbols } from './Luck'
 
-const filters = ['all', 'normal', 'advanced', 'yakuman'] as const
+const filters = ['all', 'normal', 'advanced', 'yakuman', 'lucky'] as const
 export default function Catalog() {
   const { t } = useTranslation()
-  const [filter, setFilter] = useState<YakuCategory | 'all'>('all')
-  const [selected, setSelected] = useState<string>()
+  const [filter, setFilter] = useState<(typeof filters)[number]>('all')
+  const [selected, setSelected] = useState<(typeof matches)[number]>()
+  const [album, setAlbum] = useState(true)
+  const dialog = useRef<HTMLDialogElement>(null)
   const [query, setQuery] = useState('')
   const matches = searchCatalog(query, filter)
   return (
     <section className="stack catalog">
-      <h1>{t('catalog.title')}</h1>
+      <div className="book-heading">
+        <h1>{t('catalog.title')}</h1>
+        <div className="book-switch">
+          {(['album', 'list'] as const).map((mode) => (
+            <button
+              key={mode}
+              aria-pressed={album === (mode === 'album')}
+              onClick={() => setAlbum(mode === 'album')}
+            >
+              {t('catalog.' + mode)}
+            </button>
+          ))}
+        </div>
+      </div>
       <input
         type="search"
         aria-label={t('feedback.search')}
@@ -40,7 +56,13 @@ export default function Catalog() {
               setSelected(undefined)
             }}
           >
-            {t(key === 'all' ? 'catalog.all' : 'ui.' + key)}
+            {t(
+              key === 'all'
+                ? 'catalog.all'
+                : key === 'lucky'
+                  ? 'luck.time'
+                  : 'ui.' + key,
+            )}
           </button>
         ))}
       </div>
@@ -57,45 +79,124 @@ export default function Catalog() {
           </button>
         </div>
       )}
-      {matches.map(({ id, category, example, number }) => {
-        const open = selected === id
-        return (
-          <article key={id} data-category={category}>
-            <button
-              aria-expanded={open}
-              onClick={() => setSelected(open ? undefined : id)}
-            >
-              <small>{number}</small>
-              <span>
-                <strong>{t('yaku.' + id)}</strong>
-                <small>{t('nickname.' + id)}</small>
-              </span>
-              <b>{t('ui.' + category)}</b>
-              <span aria-hidden="true">{open ? '−' : '＋'}</span>
-            </button>
-            {open && (
-              <div className="catalog-body">
-                <InstantPhoto id={id} />
-                <p>{t('story.' + id)}</p>
-                <figure>
-                  <figcaption>
-                    {t('catalog.example')} · {t('ui.' + example.context.method)}{' '}
-                    · {t('rules.wind')} {tileFace(example.context.round)} ·{' '}
-                    {t('rules.seat')} {tileFace(example.context.seat)}
-                  </figcaption>
-                  <Hand result={example} />
-                </figure>
-                <strong>{t('catalog.rule')}</strong>
-                <p>{t('rules.' + id)}</p>
-                <DrawingGuide
-                  result={{ yakuId: id, category, states: [] }}
-                  config={catalogConfig}
-                />
-              </div>
-            )}
-          </article>
-        )
-      })}
+
+      <div className={album ? 'album-grid' : 'stack'}>
+        {matches.map((item) => {
+          const { id, number, category } = item
+          const lucky = category === 'lucky'
+          const label = t(lucky ? 'luck.time' : 'ui.' + category)
+          return (
+            <article key={id} data-category={category}>
+              <button
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setSelected(item)
+                  dialog.current?.showModal()
+                  dialog.current?.scrollTo(0, 0)
+                }}
+              >
+                {album ? (
+                  <>
+                    {lucky ? (
+                      <span aria-hidden="true" className="moment-symbol">
+                        {symbols[id]}
+                      </span>
+                    ) : (
+                      <img
+                        loading="lazy"
+                        src={'/assets/themes/' + id + '.jpg'}
+                        alt=""
+                      />
+                    )}
+                    <span className="album-meta">
+                      <small>№ {number}</small>
+                      <b>{label}</b>
+                    </span>
+                    <strong>{t((lucky ? 'state.' : 'yaku.') + id)}</strong>
+                  </>
+                ) : (
+                  <>
+                    <small>{number}</small>
+                    <span>
+                      <strong>{t((lucky ? 'state.' : 'yaku.') + id)}</strong>
+                      <small>
+                        {t((lucky ? 'decoration.' : 'nickname.') + id)}
+                      </small>
+                    </span>
+                    <b>{label}</b>
+                    <span aria-hidden="true">›</span>
+                  </>
+                )}
+              </button>
+            </article>
+          )
+        })}
+      </div>
+      <dialog
+        className="book-detail"
+        aria-labelledby="entry-title"
+        ref={dialog}
+        onClose={(e) => {
+          if (e.target === e.currentTarget && !e.currentTarget.open)
+            setSelected(undefined)
+        }}
+      >
+        <header>
+          <h2 id="entry-title">
+            {selected &&
+              t(
+                (selected.category === 'lucky' ? 'state.' : 'yaku.') +
+                  selected.id,
+              )}
+          </h2>
+          <SoundToggle />
+          <button
+            aria-label={t('photo.close')}
+            onClick={() => dialog.current?.close()}
+          >
+            ×
+          </button>
+        </header>
+        {selected && <Entry item={selected} />}
+      </dialog>
     </section>
+  )
+}
+function Entry({ item }: { item: ReturnType<typeof searchCatalog>[number] }) {
+  const { t } = useTranslation()
+  if (item.category === 'lucky')
+    return (
+      <div className="catalog-body">
+        <strong>
+          {t('luck.time')} · {t('catalog.points')} +{item.points}
+        </strong>
+        <p>{t('bonus.' + item.id)}</p>
+        <strong>{t('catalog.rule')}</strong>
+        <p>{t('rules.' + item.id)}</p>
+        <strong>{t('drawing.extra')}</strong>
+        <p>{t('decoration.' + item.id)}</p>
+      </div>
+    )
+  const { id, example, category } = item
+  return (
+    <div className="catalog-body">
+      <InstantPhoto id={id} />
+      <strong>{t('nickname.' + id)}</strong>
+      <p>{t('story.' + id)}</p>
+      <figure>
+        <figcaption>
+          {t('catalog.example')} · {t('ui.' + example.context.method)} ·{' '}
+          {t('rules.wind')} {tileFace(example.context.round)} ·{' '}
+          {t('rules.seat')} {tileFace(example.context.seat)}
+        </figcaption>
+        <Hand result={example} />
+      </figure>
+      <strong>{t('catalog.rule')}</strong>
+      <p>{t('rules.' + id)}</p>
+      <DrawingGuide
+        result={{ yakuId: id, category, states: [] }}
+        config={catalogConfig}
+      />
+    </div>
   )
 }

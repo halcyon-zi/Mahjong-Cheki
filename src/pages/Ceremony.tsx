@@ -1,7 +1,7 @@
 import { GradeEffects } from '@/components/GradeEffects'
 import { GradeArt } from '@/components/GradeArt'
 import SoundToggle from '@/components/SoundToggle'
-import { playSound } from '@/services/audio'
+import { gradeImpact, playSound, stopResultSound } from '@/services/audio'
 import {
   useEffect,
   useRef,
@@ -47,7 +47,13 @@ function Burst({ grade }: { grade: DrawResult['rarity'] }) {
   )
 }
 
-export function InstantPhoto({ id }: { id: DrawResult['yakuId'] }) {
+export function InstantPhoto({
+  id,
+  caption,
+}: {
+  id: DrawResult['yakuId']
+  caption?: ReactNode
+}) {
   const { t } = useTranslation()
   const [missing, setMissing] = useState(false)
   const viewer = useRef<HTMLDialogElement>(null)
@@ -67,7 +73,10 @@ export function InstantPhoto({ id }: { id: DrawResult['yakuId'] }) {
           <img src={src} alt={title} onError={() => setMissing(true)} />
         </button>
       )}
-      <figcaption>{title}</figcaption>
+      <figcaption>
+        {title}
+        {caption && <small>{caption}</small>}
+      </figcaption>
       <dialog
         ref={viewer}
         aria-label={title}
@@ -84,16 +93,18 @@ export function InstantPhoto({ id }: { id: DrawResult['yakuId'] }) {
 }
 export default function Ceremony({
   result,
-  config,
+  session,
   live,
   children,
 }: {
   result: DrawResult
-  config: Session['config']
+  session: Session
   live: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation()
+  const { config } = session
+  const player = session.players.find((p) => p.id === result.playerId)
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(live && !reduced)
   const duration = 3250 + result.states.length * 360
@@ -107,6 +118,7 @@ export default function Ceremony({
   useEffect(() => {
     if (!show) return
     const strength = shakePixels[result.rarity]
+    const hitDelay = scoreDelay + 500
     const shake = document.documentElement.animate(
       [
         [0, 0],
@@ -119,17 +131,18 @@ export default function Ceremony({
       ].map(([x = 0, y = 0]) => ({
         translate: `${x * strength}px ${y * strength}px`,
       })),
-      { delay: scoreDelay + 500, duration: 210 },
+      { delay: hitDelay, duration: 210 },
     )
     const timers = Array.from({ length: result.states.length }, (_, i) =>
       setTimeout(() => playSound('state'), 1920 + i * 360),
     )
     timers.push(setTimeout(() => playSound('score'), scoreDelay))
+    timers.push(setTimeout(() => gradeImpact(result), hitDelay))
     return () => {
       shake.cancel()
       timers.forEach((timer) => clearTimeout(timer))
     }
-  }, [show, result.rarity, result.states.length, scoreDelay])
+  }, [show, result, scoreDelay])
   return (
     <article
       className="prize"
@@ -166,20 +179,37 @@ export default function Ceremony({
       {show && (
         <>
           <Burst grade={result.rarity} />
-          <button className="skip-burst" onClick={() => setPlaying(false)}>
+          <button
+            className="skip-burst"
+            onClick={() => {
+              stopResultSound()
+              setPlaying(false)
+            }}
+          >
             {t('ui.skip')}
           </button>
         </>
       )}
-      <p>
-        {t('ui.round', { number: result.round })} · {t('ui.' + result.category)}
+      <p className="category-heading" data-category={result.category}>
+        <span className="category-ribbon">
+          <span>{t('ui.' + result.category)}</span>
+        </span>
       </p>
       <span className="grade-stamp">
         <GradeArt grade={result.rarity} />
         {!show && !reduced && <GradeEffects grade={result.rarity} />}
       </span>
       <div className="souvenir">
-        <InstantPhoto key={result.yakuId} id={result.yakuId} />
+        <InstantPhoto
+          key={result.yakuId}
+          id={result.yakuId}
+          caption={
+            <>
+              {session.name || t('ui.unnamed')} · {player?.nickname} ·{' '}
+              {t('ui.round', { number: result.round })}
+            </>
+          }
+        />
         <div className="souvenir-copy">
           <Crest id={result.yakuId} />
           <h2>{t('yaku.' + result.yakuId)}</h2>

@@ -66,12 +66,15 @@ export function PausedSessions() {
 function LobbyBanner({
   title,
   subtitle,
+  petName,
 }: {
   title: string
+  petName?: string
   subtitle?: string
 }) {
   return (
     <div className="lobby-banner">
+      <Pet name={petName} />
       <img src="/lucky.svg" alt="" />
       <div>
         <small aria-hidden="true">— MAHJONG CHEKI —</small>
@@ -212,13 +215,11 @@ export function Players() {
 
   return (
     <section className="stack lobby seats">
-      <Pet
-        name={
+      <LobbyBanner
+        petName={
           session.players.find((p) => p.id === session.currentPlayerId)
             ?.nickname
         }
-      />{' '}
-      <LobbyBanner
         title={t(
           !session.players.length
             ? 'ui.add'

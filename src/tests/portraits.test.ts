@@ -1,19 +1,44 @@
 import { expect, it } from 'vitest'
-import { existsSync } from 'node:fs'
 import { portrait } from '@/components/portraits'
-it('matches registered names and resolves five distinct frames', () => {
-  const files = new Set<string>()
-  for (const name of ['布丁', '草莓', '酱酱', '小埋', '小羊驼', '小右']) {
-    const image = portrait(name)!.backgroundImage
-    expect(existsSync('public' + image.slice(4, -1))).toBe(true)
-    files.add(image)
-    expect(portrait(' ' + name + ' ')).toEqual(portrait(name))
-    const moods = ['default', 'happy', 'expect', 'excited', 'proud'] as const
-    expect(
-      new Set(moods.map((m) => portrait(name, m)?.backgroundPosition)).size,
-    ).toBe(5)
-  }
-  expect(files.size).toBe(6)
-  for (const unknown of ['', '布丁酱', '小羊', 'constructor'])
-    expect(portrait(unknown)).toBeUndefined()
+import { readPack, validateNames } from '@/services/petPack'
+import { zipSync, strToU8 } from 'fflate'
+it('uses five distinct frames and falls back without a match', () => {
+  const c = { url: 'blob:test', centers: [220, 650, 1080, 1510, 1940] }
+  const moods = ['default', 'happy', 'expect', 'excited', 'proud'] as const
+  expect(
+    new Set(moods.map((m) => portrait(c, m)?.backgroundPosition)).size,
+  ).toBe(5)
+  expect(portrait(undefined)).toBeUndefined()
+})
+it('rejects blank or ambiguous aliases', () => {
+  for (const nicknames of [[], [' '], ['A', ' A ']])
+    expect(() => validateNames([{ nicknames }])).toThrow()
+  expect(() =>
+    validateNames([{ nicknames: ['A'] }, { nicknames: ['A'] }]),
+  ).toThrow()
+  validateNames([{ nicknames: ['A', 'B'] }])
+})
+it('rejects malformed archives and missing sheets', async () => {
+  for (const files of [
+    {},
+    {
+      'config.json': strToU8(
+        JSON.stringify({
+          version: 1,
+          name: 'test',
+          characters: [
+            {
+              id: 'a',
+              image: 'characters/a.png',
+              nicknames: ['A'],
+              centers: [220, 650, 1080, 1510, 1940],
+            },
+          ],
+        }),
+      ),
+    },
+  ] as Record<string, Uint8Array>[])
+    await expect(
+      readPack(new Blob([new Uint8Array(zipSync(files))])),
+    ).rejects.toThrow()
 })

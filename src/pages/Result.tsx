@@ -5,7 +5,7 @@ import { resultMood } from '@/components/portraits'
 import Ceremony from './Ceremony'
 import type { ReactNode } from 'react'
 import Avatar from '@/components/Avatar'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import TileArt from '@/components/TileArt'
@@ -31,12 +31,6 @@ function MahjongDetails({
     result.states,
     result.yakuId,
   )
-  const other = new Set(
-    report.interpretations
-      .flatMap((item) => item.yaku)
-      .filter((yaku) => yaku !== result.yakuId),
-  )
-
   const shape = report.interpretations.find((item) =>
     item.yaku.includes(result.yakuId),
   )?.shape
@@ -116,13 +110,6 @@ function MahjongDetails({
             ))}
           </article>
         )}
-        {other.size > 0 && (
-          <article>
-            <h2>{t('ui.otherYaku')}</h2>
-            <p>{Array.from(other, (id) => t('yaku.' + id)).join(' · ')}</p>
-            <small>{t('rules.extra')}</small>
-          </article>
-        )}
       </div>
     </details>
   )
@@ -143,7 +130,7 @@ function RoundBody({
 }) {
   return (
     <>
-      <Ceremony live={live} result={result} config={session.config}>
+      <Ceremony live={live} result={result} session={session}>
         <Hand result={result} />
       </Ceremony>
       {children}
@@ -207,7 +194,7 @@ export function PlayerSummary() {
           name={player.nickname}
           index={session.players.indexOf(player)}
         />{' '}
-        {player.nickname}
+        {player.nickname} · {t('ui.round', { number: rounds[0]?.round })}
       </h1>
       {rounds.map((round, i) =>
         i === 0 ? (
@@ -257,6 +244,9 @@ export default function Result({ theme = false }: { theme?: boolean }) {
   const { t } = useTranslation()
   const { id, index } = useParams()
   const location = useLocation()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.key])
   const [error, setError] = useState(false)
   const [destination, setDestination] = useState<string>()
   const { current, history, paused, nextRound } = useGame((s) => s)
@@ -304,7 +294,7 @@ export default function Result({ theme = false }: { theme?: boolean }) {
           name={player.nickname}
           index={session.players.indexOf(player)}
         />{' '}
-        {player.nickname}
+        {player.nickname} · {t('ui.round', { number: result.round })}
       </h1>
       <RoundBody
         session={session}

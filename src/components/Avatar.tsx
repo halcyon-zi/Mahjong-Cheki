@@ -1,4 +1,4 @@
-import { portrait, type Mood } from './portraits'
+import { usePortrait, type Mood } from './portraits'
 const icons = Array.from(
   '🐱🐰🐼🐻🦊🐧🐨🐯🐸🐶🐹🦁🐷🐵🐣🐮🦄🐙🐳🦋🐬🐝🐞🐢🐥🦉🐺🐗🦝🦔🦦🦜',
 )
@@ -11,7 +11,7 @@ export default function Avatar({
   name: string
   mood?: Mood
 }) {
-  const style = portrait(name, mood, true)
+  const style = usePortrait(name, mood, true)
   if (style)
     return <span className="avatar portrait" style={style} aria-hidden="true" />
   return (

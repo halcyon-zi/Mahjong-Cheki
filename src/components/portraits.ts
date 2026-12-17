@@ -1,17 +1,6 @@
 import type { DrawResult } from '@/types'
 
-// Horizontal frame centres in the original 2172 × 724 sheets.
-const characters = new Map<
-  string,
-  { file: string; centers: [number, number, number, number, number] }
->([
-  ['布丁', { file: 'pudding', centers: [228, 656, 1087, 1518, 1946] }],
-  ['草莓', { file: 'berry', centers: [231, 655, 1080, 1508, 1931] }],
-  ['酱酱', { file: 'jiang', centers: [236, 642, 1050, 1457, 1863] }],
-  ['小埋', { file: 'mai', centers: [243, 650, 1057, 1464, 1872] }],
-  ['小羊驼', { file: 'alpaca', centers: [225, 650, 1077, 1504, 1930] }],
-  ['小右', { file: 'you', centers: [231, 659, 1087, 1515, 1943] }],
-])
+import { usePets } from '@/services/pets'
 export type Mood = 'default' | 'happy' | 'expect' | 'excited' | 'proud'
 const frames = {
   default: 0,
@@ -20,13 +9,31 @@ const frames = {
   excited: 3,
   proud: 4,
 } as const
-export function portrait(name: string, mood: Mood = 'default', face = false) {
-  const character = characters.get(name.trim())
+export function usePortrait(
+  name: string,
+  mood: Mood = 'default',
+  face = false,
+  pet = false,
+) {
+  const { pack, entries } = usePets()
+  if (pet && !pack?.enabled) return
+  return portrait(
+    entries.find((c) => c.nicknames.includes(name.trim())),
+    mood,
+    face,
+  )
+}
+export function portrait(
+  character: { url: string; centers: number[] } | undefined,
+  mood: Mood = 'default',
+  face = false,
+) {
   if (!character) return
   const width = face ? 350 : 416
   const center = character.centers[frames[mood]]
+  if (center === undefined) return
   return {
-    backgroundImage: 'url(/assets/characters/' + character.file + '.png)',
+    backgroundImage: 'url(' + character.url + ')',
     backgroundPosition: ((center - width / 2) / (2172 - width)) * 100 + '% top',
     backgroundSize: (2172 / width) * 100 + '% auto',
   }

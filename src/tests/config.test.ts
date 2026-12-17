@@ -13,13 +13,13 @@ it('matches the rules and both dictionaries', () => {
   const c = createDefaultConfig()
   expect(validateConfig(c)).toEqual([])
   expect(c.yaku.map((y) => y.points)).toEqual([
-    100, 140, 180, 220, 260, 300, 400, 440, 480, 520, 650, 650, 700, 700, 750,
-    800,
+    100, 235, 380, 540, 715, 900, 1100, 1280, 1470, 1680, 1900, 1900, 2010,
+    2010, 2120, 2230,
   ])
   expect(c.yaku.map((y) => y.weight)).toEqual([
-    25, 20, 18, 15, 12, 10, 40, 27, 20, 13, 1, 1, 1, 1, 1, 1,
+    20, 19, 18, 16, 15, 12, 32, 27, 23, 18, 1, 1, 1, 1, 1, 1,
   ])
-  expect(c.states.map((s) => s.points)).toEqual([5, 5, 10, 15, 10, 10])
+  expect(c.states.map((s) => s.points)).toEqual([20, 15, 25, 65, 40, 50])
   for (const lang of [zh, ja]) {
     for (const y of c.yaku) {
       expect(lang.yaku[y.id]).toBeTruthy()
@@ -38,17 +38,17 @@ it('round trips independently and restores defaults', () => {
 })
 it('checks compatible bonuses and strict score gaps', () => {
   const c = createDefaultConfig()
-  expect(maxBonus(c, 'yakuhai')).toBe(30)
-  expect(maxBonus(c, 'toitoi')).toBe(15)
-  expect(maxBonus(c, 'daisuushii')).toBe(15)
-  expect(maxBonus(c, 'tsuuiisou')).toBe(30)
-  c.yaku[0]!.points = 109
+  expect(maxBonus(c, 'yakuhai')).toBe(100)
+  expect(maxBonus(c, 'toitoi')).toBe(70)
+  expect(maxBonus(c, 'daisuushii')).toBe(70)
+  expect(maxBonus(c, 'tsuuiisou')).toBe(100)
+  c.yaku[0]!.points = 134
   expect(validateConfig(c)).toEqual([])
   c.yaku[0]!.points++
   expect(validateConfig(c).length).toBeGreaterThan(0)
-  c.states[3]!.points = 40
-  expect(maxBonus(c, 'chiitoitsu')).toBe(30)
-  expect(maxBonus(c, 'yakuhai')).toBe(50)
+  c.states[3]!.points = 80
+  expect(maxBonus(c, 'chiitoitsu')).toBe(100)
+  expect(maxBonus(c, 'yakuhai')).toBe(115)
 })
 const invalid: Record<string, (c: GameConfig) => void> = {
   duplicate: (c) => (c.yaku[0]!.id = 'ittsuu'),
@@ -67,8 +67,8 @@ const invalid: Record<string, (c: GameConfig) => void> = {
   kanOnly: (c) =>
     (c.events = { ron: 0, tsumo: 0, haitei: 0, houtei: 0, rinshan: 1 }),
   threshold: (c) => (c.thresholds.A = 220),
-  normal: (c) => (c.yaku[5]!.points = 370),
-  advanced: (c) => (c.yaku[9]!.points = 625),
+  normal: (c) => (c.yaku[5]!.points = 1000),
+  advanced: (c) => (c.yaku[9]!.points = 1800),
   inversion: (c) => (c.yaku[1]!.points = 100),
   theme: (c) => (c.themes[1]!.yakuId = 'yakuhai'),
   asset: (c) => (c.themes[0]!.asset.id = 'bad'),
@@ -94,11 +94,28 @@ it('locates invalid editable values and clears errors on correction', () => {
 })
 it('marks both conflicting scores and empty groups', () => {
   const c = createDefaultConfig()
-  c.yaku[0]!.points = 110
+  c.yaku[0]!.points = 135
   expect(inspectConfig(c).fields).toMatchObject({
     'yakuhai.points': 'gap',
     'iipeikou.points': 'gap',
   })
   c.declarations = { none: 0, riichi: 0, ippatsu: 0 }
   expect(inspectConfig(c).fields['declarations.none']).toBe('positiveGroup')
+})
+
+it('separates every tier and lets one ordinary round overcome the full yakuman spread', () => {
+  const c = createDefaultConfig()
+  function range(category: GameConfig['yaku'][number]['category']) {
+    const entries = c.yaku.filter((y) => y.category === category)
+    return {
+      low: Math.min(...entries.map((y) => y.points)),
+      high: Math.max(...entries.map((y) => y.points + maxBonus(c, y.id))),
+    }
+  }
+  const normal = range('normal')
+  const advanced = range('advanced')
+  const yakuman = range('yakuman')
+  expect(normal.high).toBeLessThan(advanced.low)
+  expect(advanced.high).toBeLessThan(yakuman.low)
+  expect(yakuman.high + normal.low).toBeLessThan(yakuman.low + normal.high)
 })

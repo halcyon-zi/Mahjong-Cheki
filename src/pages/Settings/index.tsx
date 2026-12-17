@@ -1,3 +1,4 @@
+import PetSettings from './PetSettings'
 import { GradeArt } from '@/components/GradeArt'
 import { Link } from 'react-router'
 import { useGame } from '@/stores/game'
@@ -63,11 +64,18 @@ export default function Settings() {
     setIssues(fields)
     setErrors(issues)
     if (issues.length) {
-      requestAnimationFrame(() =>
-        document
-          .querySelector<HTMLInputElement>('input[aria-invalid="true"]')
-          ?.focus(),
-      )
+      requestAnimationFrame(() => {
+        const invalid = document.querySelectorAll<HTMLInputElement>(
+          '.config-group input[aria-invalid=true]',
+        )
+        for (const input of invalid) {
+          const group = input.closest('details')
+          if (group) group.open = true
+        }
+        const first = invalid[0]
+        first?.focus({ preventScroll: true })
+        first?.scrollIntoView({ block: 'center' })
+      })
       return
     }
     try {
@@ -85,13 +93,14 @@ export default function Settings() {
   }
 
   return (
-    <section className="stack">
+    <section className="stack settings-page">
       <h1>{t('settings')}</h1>
       <p>{t('ui.newOnly')}</p>
       <Link className="button" to="/new">
         ＋ {t('ui.new')}
       </Link>
       <PausedSessions />
+      <PetSettings />
       <details className="erase">
         <summary>
           {t('ui.storage')} ·{' '}
@@ -116,26 +125,7 @@ export default function Settings() {
         </button>
         {notice && <p role="status">{t(notice)}</p>}
       </details>
-      <form className="stack" onSubmit={submit}>
-        <div className="actions">
-          <button className="primary" type="submit">
-            {t('ui.save')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (window.confirm(t('feedback.reset')))
-                persist(createDefaultConfig(), 'ui.restored')
-            }}
-          >
-            {t('ui.reset')}
-          </button>
-        </div>
-        {message && (
-          <p role={message === 'ui.actionError' ? 'alert' : 'status'}>
-            {t(message)}
-          </p>
-        )}
+      <form noValidate className="stack" onSubmit={submit}>
         {errors.length > 0 && (
           <div role="alert">
             <p>{t('ui.invalidConfig')}</p>
@@ -161,105 +151,159 @@ export default function Settings() {
             </ul>
           </div>
         )}
-        <fieldset className="fields">
-          <legend>{t('ui.poolWeights')}</legend>
-          {(Object.keys(config.pools) as (keyof GameConfig['pools'])[]).map(
-            (id) =>
-              field(
-                'pools.' + id,
-                t(`ui.${id}`),
-                config.pools[id],
-                (draft, value) => {
-                  draft.pools[id] = value
-                },
-              ),
-          )}
-        </fieldset>
-        <fieldset className="stack">
-          <legend>{t('ui.yakuValues')}</legend>
-          {config.yaku.map((yaku, index) => (
-            <div key={yaku.id}>
-              <h2>{t(`yaku.${yaku.id}`)}</h2>
-              <div className="fields">
-                {field(
-                  yaku.id + '.weight',
-                  t('ui.weight'),
-                  yaku.weight,
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">01</span>
+            {t('ui.poolWeights')}
+          </summary>
+          <div className="fields">
+            {(Object.keys(config.pools) as (keyof GameConfig['pools'])[]).map(
+              (id) =>
+                field(
+                  'pools.' + id,
+                  t(`ui.${id}`),
+                  config.pools[id],
                   (draft, value) => {
-                    draft.yaku[index]!.weight = value
+                    draft.pools[id] = value
                   },
-                )}
-                {field(
-                  yaku.id + '.points',
-                  t('ui.base'),
-                  yaku.points,
-                  (draft, value) => {
-                    draft.yaku[index]!.points = value
-                  },
-                )}
+                ),
+            )}
+          </div>
+        </details>
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">02</span>
+            {t('ui.yakuValues')}
+          </summary>
+          <div className="stack">
+            {config.yaku.map((yaku, index) => (
+              <div key={yaku.id}>
+                <h2>{t(`yaku.${yaku.id}`)}</h2>
+                <div className="fields">
+                  {field(
+                    yaku.id + '.weight',
+                    t('ui.weight'),
+                    yaku.weight,
+                    (draft, value) => {
+                      draft.yaku[index]!.weight = value
+                    },
+                  )}
+                  {field(
+                    yaku.id + '.points',
+                    t('ui.base'),
+                    yaku.points,
+                    (draft, value) => {
+                      draft.yaku[index]!.points = value
+                    },
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
-        </fieldset>
-        <fieldset className="fields">
-          <legend>{t('ui.events')}</legend>
-          {(Object.keys(config.events) as (keyof GameConfig['events'])[]).map(
-            (id) =>
+            ))}
+          </div>
+        </details>
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">03</span>
+            {t('ui.events')}
+          </summary>
+          <div className="fields">
+            {(Object.keys(config.events) as (keyof GameConfig['events'])[]).map(
+              (id) =>
+                field(
+                  'events.' + id,
+                  t(`option.${id}`),
+                  config.events[id],
+                  (draft, value) => {
+                    draft.events[id] = value
+                  },
+                ),
+            )}
+          </div>
+        </details>
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">04</span>
+            {t('ui.declarations')}
+          </summary>
+          <div className="fields">
+            {(
+              Object.keys(
+                config.declarations,
+              ) as (keyof GameConfig['declarations'])[]
+            ).map((id) =>
               field(
-                'events.' + id,
+                'declarations.' + id,
                 t(`option.${id}`),
-                config.events[id],
+                config.declarations[id],
                 (draft, value) => {
-                  draft.events[id] = value
+                  draft.declarations[id] = value
                 },
               ),
+            )}
+          </div>
+        </details>
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">05</span>
+            {t('ui.statePoints')}
+          </summary>
+          <div className="fields">
+            {config.states.map((state, index) =>
+              field(
+                state.id,
+                t(`state.${state.id}`),
+                state.points,
+                (draft, value) => {
+                  draft.states[index]!.points = value
+                },
+              ),
+            )}
+          </div>
+        </details>
+        <details className="config-group">
+          <summary>
+            <span aria-hidden="true">06</span>
+            {t('ui.thresholds')}
+          </summary>
+          <div className="fields">
+            {(
+              Object.keys(
+                config.thresholds,
+              ) as (keyof GameConfig['thresholds'])[]
+            ).map((id) =>
+              field(
+                'thresholds.' + id,
+                <GradeArt grade={id} />,
+                config.thresholds[id],
+                (draft, value) => {
+                  draft.thresholds[id] = value
+                },
+              ),
+            )}
+          </div>
+        </details>
+        <div className="config-footer">
+          {' '}
+          <div className="actions">
+            <button className="primary" type="submit">
+              {t('ui.save')}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(t('feedback.reset')))
+                  persist(createDefaultConfig(), 'ui.restored')
+              }}
+            >
+              {t('ui.reset')}
+            </button>
+          </div>
+          {message && (
+            <p role={message === 'ui.actionError' ? 'alert' : 'status'}>
+              {t(message)}
+            </p>
           )}
-        </fieldset>
-        <fieldset className="fields">
-          <legend>{t('ui.declarations')}</legend>
-          {(
-            Object.keys(
-              config.declarations,
-            ) as (keyof GameConfig['declarations'])[]
-          ).map((id) =>
-            field(
-              'declarations.' + id,
-              t(`option.${id}`),
-              config.declarations[id],
-              (draft, value) => {
-                draft.declarations[id] = value
-              },
-            ),
-          )}
-        </fieldset>
-        <fieldset className="fields">
-          <legend>{t('ui.statePoints')}</legend>
-          {config.states.map((state, index) =>
-            field(
-              state.id,
-              t(`state.${state.id}`),
-              state.points,
-              (draft, value) => {
-                draft.states[index]!.points = value
-              },
-            ),
-          )}
-        </fieldset>
-        <fieldset className="fields">
-          <legend>{t('ui.thresholds')}</legend>
-          {(
-            Object.keys(config.thresholds) as (keyof GameConfig['thresholds'])[]
-          ).map((id) =>
-            field(
-              'thresholds.' + id,
-              <GradeArt grade={id} />,
-              config.thresholds[id],
-              (draft, value) => {
-                draft.thresholds[id] = value
-              },
-            ),
-          )}
-        </fieldset>
+        </div>
       </form>
     </section>
   )

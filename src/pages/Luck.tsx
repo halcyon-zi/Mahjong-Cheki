@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { DrawResult, Session, StateId, YakumanId } from '@/types'
 
-const symbols: Record<StateId, string> = {
+export const symbols: Record<StateId, string> = {
   riichi: '●',
   menzenTsumo: '✋',
   ippatsu: 'ϟ',
@@ -61,11 +61,9 @@ export function LuckyTime({
             style={{ animationDelay: 2230 + index * 360 + 'ms' }}
           >
             <i aria-hidden="true">{symbols[id]}</i>
-            <span>
-              <b>{t('state.' + id)}</b>
-              <small>{t('bonus.' + id)}</small>
-            </span>
+            <b>{t('state.' + id)}</b>
             <strong>+{config.states.find((s) => s.id === id)!.points}</strong>
+            <small>{t('bonus.' + id)}</small>
           </li>
         ))}
       </ul>

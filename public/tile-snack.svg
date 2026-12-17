@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 160">
+<defs><g id="tile" stroke="#793e2d" stroke-width="4"><rect width="72" height="100" rx="12" y="10" fill="#719780"/><rect width="72" height="99" rx="12" fill="#ebc498"/><rect width="72" height="91" rx="12" fill="#fff9e7"/></g></defs>
+<ellipse cx="127" cy="136" rx="121" ry="17" fill="#743416" opacity=".2"/>
+<g transform="translate(84 25) rotate(-13)"><use href="#tile"/><g fill="#498873" stroke="#2c655c" stroke-width="3"><circle cx="24" cy="25" r="10"/><circle cx="48" cy="64" r="10"/><circle cx="36" cy="45" r="9" fill="#e77c64"/></g></g>
+<g transform="translate(162 19) rotate(11)"><use href="#tile"/><path d="M16 29h40v27H16zM36 15v60" fill="none" stroke="#ce4b39" stroke-width="8" stroke-linejoin="round"/></g>
+<g stroke="#793e2d" stroke-width="4" fill="#ca8143"><ellipse cx="59" cy="113" rx="48" ry="26"/><ellipse cx="59" cy="105" rx="48" ry="26" fill="#f3b961"/></g>
+<path fill="#844329" d="M30 96l10-3 3 8-12 2zM52 109l13-5 4 9-13 3zM76 94l11 2-3 8-11-3zM61 86l3 9-11-2zM22 110l10-1 6 8-10 1zM83 113l11-5-4 9z"/>
+</svg>

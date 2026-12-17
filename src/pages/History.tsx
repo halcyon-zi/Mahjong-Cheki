@@ -1,5 +1,7 @@
 import { GradeArt } from '@/components/GradeArt'
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import type { Session } from '@/types'
+import CafeIcon from '@/components/CafeIcon'
 import Pet from '@/components/Pet'
 import Avatar from '@/components/Avatar'
 import { Link, Navigate, useParams, useLocation } from 'react-router'
@@ -7,27 +9,78 @@ import { useTranslation } from 'react-i18next'
 import { ranking } from '@/core/scoring'
 import { finishedSessions, useGame } from '@/stores/game'
 
+function SessionCard({ session }: { session: Session }) {
+  const { t } = useTranslation()
+  const leaders = ranking(session).filter(
+    (row) => row.rank === 1 && row.drawCount > 0,
+  )
+  const best = leaders[0]
+  const cover = best?.history.find((r) => r.score === best.highest)
+  return (
+    <Link
+      className="session-card"
+      to={'/ranking/' + session.id}
+      data-status={session.status}
+    >
+      <span className="session-photo">
+        <img
+          loading="lazy"
+          alt=""
+          src={cover ? '/assets/themes/' + cover.yakuId + '.jpg' : '/lucky.svg'}
+        />
+      </span>
+      <span className="session-copy">
+        <strong>{session.name || t('ui.unnamed')}</strong>
+        <span className="session-meta">
+          <b>{t('ui.' + session.status)}</b>
+          <span>{t('ui.people', { count: session.players.length })}</span>
+          <span>{t('ui.drawCount', { count: session.results.length })}</span>
+        </span>
+        {best && (
+          <span className="session-leaders">
+            <span className="session-score">
+              <CafeIcon name="cup" />
+              {t(
+                session.status === 'endedEarly'
+                  ? 'ui.leading'
+                  : leaders.length > 1
+                    ? 'ui.sharedWin'
+                    : 'ui.winner',
+              )}{' '}
+              · {t('ui.points', { score: best.total })}
+            </span>
+            {leaders.map((row) => (
+              <span key={row.playerId}>
+                <Avatar
+                  index={session.players.findIndex(
+                    (p) => p.id === row.playerId,
+                  )}
+                  name={row.nickname}
+                  mood="proud"
+                />
+                {row.nickname}
+              </span>
+            ))}
+          </span>
+        )}
+      </span>
+    </Link>
+  )
+}
 export function History() {
   const { t } = useTranslation()
   const sessions = finishedSessions(useGame((s) => s)).filter(
     (s) => !s.pendingId,
   )
   return (
-    <section className="stack">
-      <h1>{t('ui.history')}</h1>
+    <section className="stack archive-page">
+      <h1>
+        {t('ui.history')}{' '}
+        <small>{t('ui.sessionCount', { count: sessions.length })}</small>
+      </h1>
       {!sessions.length && <p>{t('ui.empty')}</p>}
       {sessions.map((session) => (
-        <Link
-          className="button player"
-          to={`/ranking/${session.id}`}
-          key={session.id}
-        >
-          <strong>{session.name || t('ui.unnamed')}</strong>
-          <span>
-            {t(`ui.${session.status}`)} ·{' '}
-            {t('ui.drawCount', { count: session.results.length })}
-          </span>
-        </Link>
+        <SessionCard session={session} key={session.id} />
       ))}
     </section>
   )
@@ -42,6 +95,9 @@ export function Ranking() {
     window.scrollTo({ top: 0 })
   }
   const { id } = useParams()
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0)
+  }, [id])
   const { state } = useLocation()
   const { current, history, paused } = useGame((s) => s)
   const session =
@@ -54,15 +110,19 @@ export function Ranking() {
   const leader = rows.find((p) => p.rank === 1 && p.drawCount > 0)
   return (
     <section ref={board} className="stack standings">
-      <h1 ref={title} tabIndex={-1}>
-        <span aria-hidden="true">🏆 </span>
-        {t('ui.ranking')}
-      </h1>
-      <p>
-        {session.name || t('ui.unnamed')} · {t(`ui.${session.status}`)}
-      </p>
+      <div className="rank-heading">
+        <Pet name={leader?.nickname} mood="proud" />
+        <div>
+          <h1 ref={title} tabIndex={-1}>
+            <span aria-hidden="true">🏆 </span>
+            {t('ui.ranking')}
+          </h1>
+          <p>
+            {session.name || t('ui.unnamed')} · {t(`ui.${session.status}`)}
+          </p>
+        </div>
+      </div>
       {hidden && <p>{t('ui.hidden')}</p>}
-      <Pet name={leader?.nickname} mood="proud" />
       <div className="rank-tools">
         <button
           onClick={() => {
@@ -79,29 +139,37 @@ export function Ranking() {
         <button onClick={toTop}>↑ {t('feedback.top')}</button>
       </div>
       {rows.map((player) => (
-        <details key={player.playerId}>
+        <details
+          key={player.playerId}
+          data-place={player.drawCount ? player.rank : undefined}
+        >
           <summary>
-            <strong>
-              {player.rank <= 3 ? (
-                <span aria-hidden="true">
-                  {['🥇', '🥈', '🥉'][player.rank - 1]}{' '}
-                </span>
-              ) : null}
-              #{player.rank}{' '}
-              <Avatar
-                name={player.nickname}
-                mood={
-                  player.rank === 1 && player.drawCount ? 'proud' : 'default'
-                }
-                index={session.players.findIndex(
-                  (p) => p.id === player.playerId,
-                )}
-              />{' '}
-              {player.nickname}
-            </strong>{' '}
-            · {t('ui.points', { score: player.total })} ·{' '}
-            {t('ui.drawCount', { count: player.drawCount })}
-            {player.yakuman && <span> · {t(`yaku.${player.yakuman}`)}</span>}
+            <span className="place">
+              {player.rank === 1 && player.drawCount > 0 && (
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 32 22"
+                  width="23"
+                  fill="currentColor"
+                >
+                  <path d="M2 5l8 6 6-10 6 10 8-6-4 13H6zM6 20h20v2H6z" />
+                </svg>
+              )}
+              #{player.rank}
+            </span>
+            <Avatar
+              name={player.nickname}
+              mood={player.rank === 1 && player.drawCount ? 'proud' : 'default'}
+              index={session.players.findIndex((p) => p.id === player.playerId)}
+            />
+            <span className="rank-person">
+              <strong>{player.nickname}</strong>
+              <small>{t('ui.drawCount', { count: player.drawCount })}</small>
+            </span>
+            <span className="rank-score">
+              <b>{t('ui.points', { score: player.total })}</b>
+              {player.yakuman && <small>{t('yaku.' + player.yakuman)}</small>}
+            </span>
           </summary>
           <div className="stack">
             <p>{t('ui.highest', { score: player.highest })}</p>

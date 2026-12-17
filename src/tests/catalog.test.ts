@@ -35,6 +35,22 @@ it('combines bilingual names, nicknames and stable numbers with category filters
     )
   }
   expect(searchCatalog('11', 'normal')).toEqual([])
-  expect(searchCatalog('  ', 'all')).toHaveLength(catalog.length)
+  expect(searchCatalog('  ', 'all')).toHaveLength(catalog.length + 6)
   expect(searchCatalog('01', 'all').map((y) => y.id)).toEqual(['yakuhai'])
+})
+
+it('indexes every lucky moment in both languages with default points', () => {
+  const moments = searchCatalog('', 'lucky')
+  expect(moments).toHaveLength(6)
+  for (const state of createDefaultConfig().states) {
+    const item = moments.find((entry) => entry.id === state.id)
+    expect(item).toMatchObject({ id: state.id, points: state.points })
+    for (const q of [
+      zh.state[state.id],
+      ja.state[state.id],
+      String(item?.number),
+    ])
+      expect(searchCatalog(q, 'all')).toContain(item)
+  }
+  expect(searchCatalog('１７', 'normal')).toEqual([])
 })

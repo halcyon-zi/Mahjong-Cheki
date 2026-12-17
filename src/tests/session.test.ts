@@ -222,7 +222,7 @@ it('ranks ties 1,1,3 and counts only target plus attached states', () => {
   expect(ranking(s).map((r) => r.rank)).toEqual([1, 1, 3])
   const c = createDefaultConfig()
   expect(scoreDraw(c, 'shousangen', ['riichi', 'ippatsu'])).toEqual({
-    score: 455,
+    score: 1325,
     rarity: 'A',
   })
   for (const [id, rarity] of [

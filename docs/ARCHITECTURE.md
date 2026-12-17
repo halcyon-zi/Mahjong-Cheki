@@ -7,7 +7,7 @@ Vite 构建 React + 严格 TypeScript 单页应用。main 加载 Tailwind 和 i1
 - pages 组合 components，hooks 封装交互。组件按 common、layout、mahjong、game 分组。页面通过 stores 调用业务与 services，展示结果。
 - stores/preferences 管理界面语言，stores/game 通过 Zustand 管理场次、待确认结果及历史。业务变更委托 core，派生排名不重复存储。
 - services 封装浏览器存储、音效和图片导出。public/assets 放可替换文件，locales 放中日文，styles 放全局样式。
-- config 集中定义主役、池内外权重、基础分、附加状态与分组权重和加分、等级阈值、绘画映射与默认设置。开始时冻结本场配置并作为输入传递。
+- config 集中定义主役、池内外权重、基础分、幸运时刻与分组权重和加分、等级阈值、绘画映射与默认设置。开始时冻结本场配置并作为输入传递。
 - types 放共享类型，utils 放无业务依赖的工具。core 不反向引用页面、React、DOM、Store 或服务。tests 可独立导入核心模块。
 
 ## 领域层与配置
@@ -43,7 +43,7 @@ index.ts 导出调试接口。牌面用数字加 m/p/s/z 表示万筒索字，1z
 3. services/save 将当前场次、暂存场次和历史以一个 v1 JSON 对象写入 localStorage 的 mahjong-cheki.sessions.v1 键。写入成功后 stores/game 才发布状态。创建或切换场次时将原场次放入 paused，旧存档缺少该字段时视为空数组。openLobby 允许玩家列表为空，此时 currentPlayerId 为空字符串，不能抽取。明确结束时 finish 将场次归档到 history。清空场次时仅重写该存档键。
 4. 恢复时重放记录的资格、池消耗、分数和合法性，不使用随机源。损坏、未知版本、写入失败或检测到过期副本均抛错，不自动覆盖。基础存档只面向单标签页，读写前比对不能提供跨窗口并发锁。历史随存档增长，尚无迁移和容量管理。
 
-core/scoring 的 ranking 按场次汇总玩家昵称、名次、总分、最高分、分类与附加状态次数、役满及全部记录。
+core/scoring 的 ranking 按场次汇总玩家昵称、名次、总分、最高分、分类与幸运时刻次数、役满及全部记录。
 
 ### 阶段 5 · 页面交互
 

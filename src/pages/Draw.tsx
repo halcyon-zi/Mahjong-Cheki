@@ -3,13 +3,22 @@ import Pet from '@/components/Pet'
 import { readQuickMode, saveQuickMode } from '@/services/quickMode'
 import Avatar from '@/components/Avatar'
 import { useReducedMotion } from 'motion/react'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import {
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+  type CSSProperties,
+} from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { RevealHand } from '@/components/Hand'
 import { pendingResult, playerStats } from '@/core/session'
 import { useGame } from '@/stores/game'
 import type { DrawResult } from '@/types'
+
+const revealPauseMs = 800
+const handImpactMs = 810
 
 function Reveal({
   result,
@@ -44,13 +53,13 @@ function Reveal({
   const count = tiles.length
   const finish = useCallback(
     (play = false) => {
-      revealSound(result.rarity)
+      revealSound(result)
       navigate(last ? '/player/' + result.playerId : '/result', {
         replace: true,
         state: { revealedId: result.id, play },
       })
     },
-    [navigate, result.rarity, result.id, last, result.playerId],
+    [navigate, result, last],
   )
   const allOpen = shown.size === count
   const sounded = useRef(0)
@@ -75,7 +84,10 @@ function Reveal({
   }, [auto, allOpen, lastTile, reduced, tiles])
   useEffect(() => {
     if (!allOpen) return
-    const timer = setTimeout(() => finish(!reduced), reduced ? 0 : 810)
+    const timer = setTimeout(
+      () => finish(!reduced),
+      reduced ? 0 : revealPauseMs + handImpactMs,
+    )
     return () => clearTimeout(timer)
   }, [allOpen, finish, reduced])
 
@@ -83,7 +95,14 @@ function Reveal({
     <section
       onClickCapture={enableAudio}
       className="stack"
+      style={
+        {
+          '--reveal-pause': revealPauseMs + 'ms',
+          '--hand-impact': handImpactMs + 'ms',
+        } as CSSProperties
+      }
       data-quick={reduced}
+      data-dim={!reduced && (auto || shown.size > 0)}
       data-reveal={allOpen ? 'complete' : lastTile ? 'last' : 'turning'}
     >
       <h1>
@@ -97,11 +116,32 @@ function Reveal({
       </p>
       <progress aria-hidden="true" value={shown.size} max={count} />
 
-      <RevealHand
-        tiles={tiles}
-        shown={shown}
-        onFlip={(index) => setShown((previous) => new Set(previous).add(index))}
-      />
+      <div className="reveal-stage">
+        <RevealHand
+          tiles={tiles}
+          shown={shown}
+          onFlip={(index) =>
+            setShown((previous) => new Set(previous).add(index))
+          }
+        />
+        {allOpen && !reduced && (
+          <div className="tile-gather" aria-hidden="true">
+            {Array.from({ length: 48 }, (_, i) => (
+              <i
+                key={i}
+                style={
+                  {
+                    '--angle': i * 137.5 + 'deg',
+                    '--radius': 28 + (i % 7) * 4 + 'vmin',
+                    animationDelay: 40 + i * 10 + 'ms',
+                    animationDuration: 280 + (i % 4) * 15 + 'ms',
+                  } as CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
+      </div>
       <button
         className="primary"
         disabled={allOpen && reduced}

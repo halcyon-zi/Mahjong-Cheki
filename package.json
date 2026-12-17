@@ -16,7 +16,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "i18next": "^25",
+    "idb-keyval": "^6.3.0",
     "motion": "^12",
     "react": "^19",
     "react-dom": "^19",

@@ -1,3 +1,4 @@
+import CafeIcon from './CafeIcon'
 import { useTranslation } from 'react-i18next'
 import { toggleMute, useMuted } from '@/services/audio'
 
@@ -16,7 +17,7 @@ export default function SoundToggle() {
         toggleMute()
       }}
     >
-      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
+      <CafeIcon name={muted ? 'mute' : 'sound'} />
     </button>
   )
 }

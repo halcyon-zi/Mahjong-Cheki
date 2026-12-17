@@ -1,3 +1,4 @@
+import CafeIcon from '@/components/CafeIcon'
 import SoundToggle from '@/components/SoundToggle'
 import CafeMotifs from '@/components/CafeMotifs'
 import { useGame } from '@/stores/game'
@@ -34,26 +35,38 @@ function Navigation() {
   const target = id || current?.id || history[0]?.id || paused[0]?.id
   return (
     <nav>
-      <Link className="go-home" state={state} to="/" aria-label={t('home')}>
-        <span aria-hidden="true">🏠</span>
+      <Link
+        aria-current={pathname === '/' ? 'page' : undefined}
+        className="go-home"
+        state={state}
+        to="/"
+        aria-label={t('home')}
+      >
+        <CafeIcon name="home" />
         <span>{t('ui.homeShort')}</span>
       </Link>
       <Link
+        aria-current={pathname === '/catalog' ? 'page' : undefined}
         className="book"
         state={state}
         to="/catalog"
         aria-label={t('catalog.title')}
       >
-        <span aria-hidden="true">📖</span>
+        <CafeIcon name="book" />
         <span>{t('catalog.title')}</span>
       </Link>
       <Link
+        aria-current={
+          pathname.startsWith('/ranking') || pathname === '/history'
+            ? 'page'
+            : undefined
+        }
         className="cup"
         to={target ? '/ranking/' + target : '/history'}
         state={state}
         aria-label={t('ui.ranking')}
       >
-        <span aria-hidden="true">🏆</span>
+        <CafeIcon name="cup" />
         <span>{t('ui.ranking')}</span>
       </Link>
     </nav>

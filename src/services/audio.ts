@@ -25,6 +25,7 @@ export function toggleMute() {
   if (muted) {
     void audio?.close().catch(() => {})
     audio = undefined
+    stopCelebration = undefined
   } else playSound('draw')
 }
 
@@ -158,10 +159,37 @@ export function flipSound(open: number, total: number, quick: boolean) {
   return fx.stop
 }
 
-export function revealSound(grade: DrawResult['rarity']) {
+let stopCelebration: (() => void) | undefined
+
+export function stopResultSound() {
+  stopCelebration?.()
+  stopCelebration = undefined
+}
+
+type SoundResult = Pick<DrawResult, 'rarity' | 'category'>
+
+export function revealSound({ rarity: grade, category }: SoundResult) {
+  stopResultSound()
   const fx = instrument()
   if (!fx) return
+  stopCelebration = fx.stop
   const ur = grade === 'UR'
+  if (category === 'yakuman') {
+    // Finish the opening phrase before the first state cue at 1.92 s.
+    fx.tone(0, 196, 0.52, 0.18, 65)
+    fx.sweep(0, 0.6, 650, 4900, 0.105, 0.42)
+    const melody = ur ? [392, 523, 659, 784, 1175, 1568] : [523, 659, 784, 1047]
+    melody.forEach((hz, i) =>
+      fx.bell(i * (ur ? 0.118 : 0.18), hz, 0.44, 0.072, i % 2 ? 0.26 : -0.26),
+    )
+    const chord = ur ? [131, 392, 659, 988] : [196, 392, 523]
+    chord.forEach((hz, i) =>
+      fx.tone(0.76 + i * 0.03, hz, 1, 0.052, hz, 0, 'triangle'),
+    )
+    fx.bell(0.84, 1047, 1, 0.073)
+    fx.bell(1.18, ur ? 2093 : 1568, 0.62, 0.041)
+    return
+  }
   const rare = ur || grade === 'SSR'
   fx.tone(0, 196, 0.55, 0.21, 65)
   fx.sweep(0, rare ? 0.72 : 0.32, 5600, 650, 0.17)
@@ -187,17 +215,40 @@ export function revealSound(grade: DrawResult['rarity']) {
   fx.bell(beat + 0.18, ur ? 2093 : 1319, 0.86, 0.055, 0.45)
 }
 
+export function gradeImpact({ rarity: grade, category }: SoundResult) {
+  stopResultSound()
+  const fx = instrument()
+  if (!fx) return
+  stopCelebration = fx.stop
+  const power = { C: 0.7, B: 0.78, A: 0.86, SSR: 0.94, UR: 1 }[grade]
+  // A sharp crack and midrange knock keep the impact audible on phone speakers.
+  fx.sweep(0, 0.105, 5400, 580, 0.46 * power)
+  fx.tone(0, 890, 0.082, 0.18 * power, 175, 0, 'triangle')
+  fx.tone(0.004, 185, 0.19, 0.28 * power, 54)
+  fx.tone(0.042, 92, 0.56 * power, 0.21 * power, 39, 0, 'triangle')
+  fx.sweep(0.08, 0.26, 1500, 240, 0.19 * power)
+  if (category === 'yakuman') {
+    // Answer the impact after its low end has faded.
+    fx.bell(0.32, 1568, 0.7, 0.05, -0.22)
+    fx.bell(0.56, 1047, 0.84, 0.042, 0.22)
+  } else if (grade === 'SSR' || grade === 'UR') {
+    fx.bell(0.06, 784, 0.5, 0.048)
+  }
+}
+
 export function playSound(cue: 'draw' | 'state' | 'score') {
   const fx = instrument()
   if (!fx) return
   if (cue === 'draw') {
+    stopResultSound()
     fx.sweep(0, 0.17, 550, 3600, 0.18, 0.085)
     fx.tone(0.08, 480, 0.16, 0.15, 125, 0, 'triangle')
+    fx.bell(0, 523, 0.36, 0.07)
+    fx.bell(0.075, 784, 0.36, 0.07)
+  } else if (cue === 'state') {
+    fx.tone(0, 1047, 0.16, 0.042, 1175)
+  } else {
+    fx.tone(0, 659, 0.11, 0.045)
+    fx.tone(0.09, 988, 0.16, 0.05)
   }
-  const notes = {
-    draw: [523, 784],
-    state: [1047, 1319],
-    score: [784, 880, 988, 1047],
-  }
-  notes[cue].forEach((hz, i) => fx.bell(i * 0.075, hz, 0.36, 0.07))
 }
