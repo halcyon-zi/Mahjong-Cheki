@@ -33,7 +33,7 @@ export default function Home() {
       >
         <span className="photo-front">
           <span className="photo-print">
-            <img src="/lucky.svg" alt="" />
+            <img src={import.meta.env.BASE_URL + 'lucky.svg'} alt="" />
           </span>
           <span className="photo-glints" />
           Mahjong Cheki

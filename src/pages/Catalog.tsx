@@ -104,7 +104,12 @@ export default function Catalog() {
                     ) : (
                       <img
                         loading="lazy"
-                        src={'/assets/themes/' + id + '.jpg'}
+                        src={
+                          import.meta.env.BASE_URL +
+                          'assets/themes/' +
+                          id +
+                          '.jpg'
+                        }
                         alt=""
                       />
                     )}

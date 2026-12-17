@@ -102,7 +102,10 @@ export default function DrawingGuide({
                     height="32"
                     src={
                       config.decorations[state].path ??
-                      '/assets/effects/' + state + '.svg'
+                      import.meta.env.BASE_URL +
+                        'assets/effects/' +
+                        state +
+                        '.svg'
                     }
                     onError={(e) => {
                       e.currentTarget.hidden = true
@@ -128,7 +131,13 @@ export default function DrawingGuide({
           <Reference
             title={title}
             poses={poses}
-            src={path ?? '/assets/themes/reference/' + id + '.png?v=2'}
+            src={
+              path ??
+              import.meta.env.BASE_URL +
+                'assets/themes/reference/' +
+                id +
+                '.png?v=2'
+            }
           />
         )}
       </section>

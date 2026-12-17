@@ -40,7 +40,7 @@ function Burst({ grade }: { grade: DrawResult['rarity'] }) {
       </div>
       <div className="charm">
         <div className="cat-medallion">
-          <img src="/lucky.svg" alt="" />
+          <img src={import.meta.env.BASE_URL + 'lucky.svg'} alt="" />
         </div>
       </div>
     </div>
@@ -58,7 +58,7 @@ export function InstantPhoto({
   const [missing, setMissing] = useState(false)
   const viewer = useRef<HTMLDialogElement>(null)
   const title = t('photo.' + id)
-  const src = '/assets/themes/' + id + '.jpg'
+  const src = import.meta.env.BASE_URL + 'assets/themes/' + id + '.jpg'
   return (
     <figure className="instant">
       {missing ? (
@@ -159,7 +159,12 @@ export default function Ceremony({
           className="ur-scene"
           aria-hidden="true"
           style={{
-            backgroundImage: 'url(/assets/themes/' + result.yakuId + '.jpg)',
+            backgroundImage:
+              'url(' +
+              import.meta.env.BASE_URL +
+              'assets/themes/' +
+              result.yakuId +
+              '.jpg)',
           }}
         />
       )}

@@ -26,7 +26,14 @@ function SessionCard({ session }: { session: Session }) {
         <img
           loading="lazy"
           alt=""
-          src={cover ? '/assets/themes/' + cover.yakuId + '.jpg' : '/lucky.svg'}
+          src={
+            cover
+              ? import.meta.env.BASE_URL +
+                'assets/themes/' +
+                cover.yakuId +
+                '.jpg'
+              : import.meta.env.BASE_URL + 'lucky.svg'
+          }
         />
       </span>
       <span className="session-copy">

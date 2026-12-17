@@ -75,7 +75,7 @@ function LobbyBanner({
   return (
     <div className="lobby-banner">
       <Pet name={petName} />
-      <img src="/lucky.svg" alt="" />
+      <img src={import.meta.env.BASE_URL + 'lucky.svg'} alt="" />
       <div>
         <small aria-hidden="true">— MAHJONG CHEKI —</small>
         <h1>{title}</h1>

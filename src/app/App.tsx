@@ -3,11 +3,13 @@ import SoundToggle from '@/components/SoundToggle'
 import CafeMotifs from '@/components/CafeMotifs'
 import { useGame } from '@/stores/game'
 import { Component, useEffect, type ReactNode } from 'react'
-import { BrowserRouter, Link, useLocation } from 'react-router'
+import { BrowserRouter, HashRouter, Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/locales'
 import { usePreferences } from '@/stores/preferences'
 import Router from './router'
+
+const SiteRouter = import.meta.env.BASE_URL === '/' ? BrowserRouter : HashRouter
 
 class PageBoundary extends Component<
   { children: ReactNode; message: string },
@@ -81,7 +83,7 @@ export default function App() {
     void i18n.changeLanguage(language)
   }, [language])
   return (
-    <BrowserRouter>
+    <SiteRouter>
       <div className="sky" aria-hidden="true">
         <CafeMotifs />
         {Array.from({ length: 28 }, (_, i) => (
@@ -123,6 +125,6 @@ export default function App() {
           <Router />
         </PageBoundary>
       </main>
-    </BrowserRouter>
+    </SiteRouter>
   )
 }
