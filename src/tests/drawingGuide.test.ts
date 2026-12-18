@@ -21,9 +21,9 @@ it('ships drawing references and prompts for every yaku and decoration', () => {
     }
   }
   for (const id of Object.keys(config.decorations)) {
-    expect(
-      readFileSync('public/assets/effects/' + id + '.svg', 'utf8'),
-    ).toContain('<svg')
+    const icon = readFileSync('public/assets/effects/' + id + '.png')
+    expect(icon.readUInt32BE(0)).toBe(0x89504e47)
+    expect(icon.readUInt32BE(16)).toBe(icon.readUInt32BE(20))
     for (const locale of [zh, ja]) expect(locale.decoration).toHaveProperty(id)
   }
 })

@@ -71,6 +71,16 @@ function Navigation() {
         <CafeIcon name="cup" />
         <span>{t('ui.ranking')}</span>
       </Link>
+      <a
+        href="https://github.com/halcyon-zi/Mahjong-Cheki"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="GitHub · Mahjong Cheki"
+        title="GitHub · Mahjong Cheki"
+      >
+        <CafeIcon name="github" />
+        <span>GitHub</span>
+      </a>
     </nav>
   )
 }

@@ -1,4 +1,3 @@
-import SoundToggle from '@/components/SoundToggle'
 import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DrawResult, GameConfig } from '@/types'
@@ -51,7 +50,6 @@ function Reference({
       </div>
       <p>{t('drawing.free')}</p>
       <dialog ref={dialog} className="art-dialog" aria-label={title}>
-        <SoundToggle />
         <button type="button" onClick={() => dialog.current?.close()}>
           {t('photo.close')}
         </button>
@@ -105,7 +103,7 @@ export default function DrawingGuide({
                       import.meta.env.BASE_URL +
                         'assets/effects/' +
                         state +
-                        '.svg'
+                        '.png'
                     }
                     onError={(e) => {
                       e.currentTarget.hidden = true

@@ -1,3 +1,4 @@
+import { scoreDraw } from '@/core/scoring'
 import zh from '@/locales/zh-CN/translation.json'
 import ja from '@/locales/ja-JP/translation.json'
 import type { YakuCategory } from '@/types'
@@ -10,6 +11,7 @@ export const catalog = catalogConfig.yaku.map(({ id, category }, index) => ({
   id,
   number: String(index + 1).padStart(2, '0'),
   category,
+  grade: scoreDraw(catalogConfig, id, []).rarity,
   example: generateHand(id, [], { random: seededRandom(index + 1) }),
 }))
 

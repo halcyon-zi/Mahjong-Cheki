@@ -52,9 +52,7 @@ export function RevealHand({
               }
               onClick={() => onFlip(index)}
             >
-              <span className="tile back">
-                <span className="coffee-bean" aria-hidden="true" />
-              </span>
+              <span className="tile back" aria-hidden="true" />
               {open && (
                 <span className="tile face">
                   <TileArt tile={tile} />

@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import SoundToggle from '@/components/SoundToggle'
 import DrawingGuide from '@/components/DrawingGuide'
 import { InstantPhoto } from './Ceremony'
 import Hand, { tileFace } from '@/components/Hand'
 import { searchCatalog, catalogConfig } from '@/services/catalog'
-import { symbols } from './Luck'
+import { MomentIcon } from './Luck'
 
 const filters = ['all', 'normal', 'advanced', 'yakuman', 'lucky'] as const
 export default function Catalog() {
@@ -86,7 +85,11 @@ export default function Catalog() {
           const lucky = category === 'lucky'
           const label = t(lucky ? 'luck.time' : 'ui.' + category)
           return (
-            <article key={id} data-category={category}>
+            <article
+              key={id}
+              data-category={category}
+              data-grade={item.category === 'lucky' ? undefined : item.grade}
+            >
               <button
                 aria-haspopup="dialog"
                 onClick={() => {
@@ -99,7 +102,7 @@ export default function Catalog() {
                   <>
                     {lucky ? (
                       <span aria-hidden="true" className="moment-symbol">
-                        {symbols[id]}
+                        <MomentIcon id={id} />
                       </span>
                     ) : (
                       <img
@@ -139,6 +142,7 @@ export default function Catalog() {
       </div>
       <dialog
         className="book-detail"
+        data-grade={selected && 'grade' in selected ? selected.grade : undefined}
         aria-labelledby="entry-title"
         ref={dialog}
         onClose={(e) => {
@@ -154,7 +158,6 @@ export default function Catalog() {
                   selected.id,
               )}
           </h2>
-          <SoundToggle />
           <button
             aria-label={t('photo.close')}
             onClick={() => dialog.current?.close()}
@@ -172,6 +175,7 @@ function Entry({ item }: { item: ReturnType<typeof searchCatalog>[number] }) {
   if (item.category === 'lucky')
     return (
       <div className="catalog-body">
+        <MomentIcon id={item.id} />
         <strong>
           {t('luck.time')} · {t('catalog.points')} +{item.points}
         </strong>

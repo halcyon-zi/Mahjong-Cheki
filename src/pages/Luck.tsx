@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import type { DrawResult, Session, StateId, YakumanId } from '@/types'
 
-export const symbols: Record<StateId, string> = {
-  riichi: '●',
-  menzenTsumo: '✋',
-  ippatsu: 'ϟ',
-  rinshan: '✿',
-  haitei: '☾',
-  houtei: '🐟',
+export function MomentIcon({ id }: { id: StateId }) {
+  return (
+    <img
+      className="moment-icon"
+      src={import.meta.env.BASE_URL + 'assets/effects/' + id + '.png'}
+      alt=""
+    />
+  )
 }
 const crests: Record<YakumanId, string> = {
   kokushi: '✦'.repeat(13),
@@ -60,7 +61,9 @@ export function LuckyTime({
             data-event={id}
             style={{ animationDelay: 2230 + index * 360 + 'ms' }}
           >
-            <i aria-hidden="true">{symbols[id]}</i>
+            <i aria-hidden="true">
+              <MomentIcon id={id} />
+            </i>
             <b>{t('state.' + id)}</b>
             <strong>+{config.states.find((s) => s.id === id)!.points}</strong>
             <small>{t('bonus.' + id)}</small>

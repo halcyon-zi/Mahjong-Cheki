@@ -1,6 +1,5 @@
 import { GradeEffects } from '@/components/GradeEffects'
 import { GradeArt } from '@/components/GradeArt'
-import SoundToggle from '@/components/SoundToggle'
 import { gradeImpact, playSound, stopResultSound } from '@/services/audio'
 import {
   useEffect,
@@ -82,7 +81,6 @@ export function InstantPhoto({
         aria-label={title}
         onClick={() => viewer.current?.close()}
       >
-        <SoundToggle />
         <img src={src} alt={title} loading="lazy" />
         <button type="button" aria-label={t('photo.close')}>
           ×
@@ -107,6 +105,7 @@ export default function Ceremony({
   const player = session.players.find((p) => p.id === result.playerId)
   const reduced = useReducedMotion()
   const [playing, setPlaying] = useState(live && !reduced)
+  const souvenir = useRef<HTMLDivElement>(null)
   const duration = 3250 + result.states.length * 360
   useEffect(() => {
     if (!playing) return
@@ -119,7 +118,10 @@ export default function Ceremony({
     if (!show) return
     const strength = shakePixels[result.rarity]
     const hitDelay = scoreDelay + 500
-    const shake = document.documentElement.animate(
+    // Keep the fixed UR backdrop stable during impact.
+    const target =
+      result.rarity === 'UR' ? souvenir.current : document.documentElement
+    const shake = target?.animate(
       [
         [0, 0],
         [0, 1],
@@ -139,7 +141,7 @@ export default function Ceremony({
     timers.push(setTimeout(() => playSound('score'), scoreDelay))
     timers.push(setTimeout(() => gradeImpact(result), hitDelay))
     return () => {
-      shake.cancel()
+      shake?.cancel()
       timers.forEach((timer) => clearTimeout(timer))
     }
   }, [show, result, scoreDelay])
@@ -204,7 +206,7 @@ export default function Ceremony({
         <GradeArt grade={result.rarity} />
         {!show && !reduced && <GradeEffects grade={result.rarity} />}
       </span>
-      <div className="souvenir">
+      <div ref={souvenir} className="souvenir">
         <InstantPhoto
           key={result.yakuId}
           id={result.yakuId}
