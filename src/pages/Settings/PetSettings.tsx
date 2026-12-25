@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useRef } from 'react'
 import Avatar from '@/components/Avatar'
-import { savePets, usePets } from '@/services/pets'
+import { defaultPets, savePets, usePets } from '@/services/pets'
 import { readPack, validateNames } from '@/services/petPack'
 
 export default function PetSettings() {
@@ -36,6 +36,15 @@ export default function PetSettings() {
           onClick={() => picker.current?.click()}
         >
           {t('pets.import')}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            if (!pack || confirm(t('pets.replace'))) void savePets(defaultPets)
+          }}
+        >
+          {t('pets.restore')}
         </button>
         {busy && <p role="status">{t('pets.wait')}</p>}
         {error && (

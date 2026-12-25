@@ -1,6 +1,6 @@
-import { get, set, del } from 'idb-keyval'
+import { get, set } from 'idb-keyval'
 import { create } from 'zustand'
-import type { Pack } from './petPack'
+import { readPack, type Pack } from './petPack'
 const key = 'mahjong-cheki-pets-v1'
 function display(pack?: Pack) {
   const entries =
@@ -11,8 +11,20 @@ function display(pack?: Pack) {
   return { pack, entries, busy: false, error: false }
 }
 export const usePets = create(() => ({ ...display(), busy: true }))
-void Promise.resolve()
-  .then(() => get<Pack>(key))
+export async function defaultPets() {
+  const response = await fetch(
+    import.meta.env.BASE_URL + 'assets/default-pets.zip',
+  )
+  if (!response.ok) throw Error('Missing default pets')
+  return readPack(await response.blob())
+}
+
+// Missing key means first use. Explicit null preserves removal across reloads.
+async function initialPets() {
+  const saved = await get<Pack | null>(key)
+  return saved === undefined ? defaultPets() : (saved ?? undefined)
+}
+void initialPets()
   .then((pack) => usePets.setState(display(pack)))
   .catch(() => usePets.setState({ busy: false, error: true }))
 
@@ -24,8 +36,7 @@ export async function savePets(load: () => Promise<Pack | undefined>) {
     const pack = await load()
     const next = display(pack)
     try {
-      if (pack) await set(key, pack)
-      else await del(key)
+      await set(key, pack ?? null)
     } catch (error) {
       next.entries.forEach((c) => URL.revokeObjectURL(c.url))
       throw error
